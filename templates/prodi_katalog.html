@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+{% block title %}Katalog Mata Kuliah - Program Studi{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="#">Program Studi</a></li>
+<li class="active">Katalog Mata Kuliah &amp; Kuota</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <div class="page-header clearfix" style="margin-top:0;">
+                <h4 style="margin:0; display:inline-block;">Katalog Mata Kuliah</h4>
+                <button type="button" class="btn btn-primary btn-sm pull-right" data-toggle="modal" data-target="#addCourseModal" style="font-weight:700;">
+                    <i class="fa fa-plus-circle"></i> Tambah Mata Kuliah
+                </button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
+                        <tr>
+                            <th class="text-center" style="width:40px;">No</th>
+                            <th style="width:105px;">Kode Mata Kuliah</th>
+                            <th>Nama Mata Kuliah</th>
+                            <th class="text-center" style="width:75px;">Semester</th>
+                            <th>Waktu</th>
+                            <th>Tempat</th>
+                            <th class="text-center" style="width:50px;">SKS</th>
+                            <th>Dosen Pengampu</th>
+                            <th class="text-center" style="width:120px;">Ketersediaan Dosen</th>
+                            <th class="text-center" style="width:65px;">Kuota</th>
+                            <th class="text-center" style="width:110px;">Status Kelas</th>
+                            <th class="text-center" style="width:110px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in courses %}
+                        <tr>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td><strong>{{ c.code }}</strong></td>
+                            <td><b>{{ c.name }}</b></td>
+                            <td class="text-center">{{ c.semester }}</td>
+                            <td>{{ c.schedule_day }}, {{ c.schedule_time }}</td>
+                            <td>{{ c.room }}</td>
+                            <td class="text-center"><b>{{ c.sks }}</b></td>
+                            <td>{{ c.lecturer_name or '-' }}</td>
+                            <td class="text-center">
+                                {% if c.lecturer_agreed == 1 %}
+                                    <span class="label label-success">Bersedia</span>
+                                {% elif c.lecturer_agreed == -1 %}
+                                    <span class="label label-danger">Menolak</span>
+                                {% else %}
+                                    <span class="label label-default">Menunggu</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center"><b>{{ c.quota }}</b></td>
+                            <td class="text-center">
+                                {% if c.status == 'Dibuka' %}
+                                    <span class="badge-status status-dibuka">Dibuka</span>
+                                {% elif c.status == 'Dispensasi Buka' %}
+                                    <span class="badge-status status-dispensasi">Dispensasi</span>
+                                {% elif c.status == 'Dibatalkan' %}
+                                    <span class="badge-status status-dibatalkan">Dibatalkan</span>
+                                {% elif c.status == 'Menunggu Kebijakan Prodi' %}
+                                    <span class="badge-status status-menunggu">Evaluasi</span>
+                                {% elif c.status == 'Ditawarkan' %}
+                                    <span class="label label-info">Ditawarkan</span>
+                                {% else %}
+                                    <span class="badge-status status-menunggu">{{ c.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div style="display:inline-flex; gap:4px; align-items:center;">
+                                    <button type="button" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#editModal{{ c.id }}" title="Edit Mata Kuliah">
+                                        <i class="fa fa-pencil"></i> Edit
+                                    </button>
+                                    <form action="/prodi/katalog/delete/{{ c.id }}" method="POST" style="margin:0;">
+                                        <button type="submit" class="btn btn-xs btn-danger" onclick="return confirm('Hapus mata kuliah {{ c.name }} dari katalog?')" title="Hapus Mata Kuliah">
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div class="modal fade text-left" id="editModal{{ c.id }}" tabindex="-1" role="dialog">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <form action="/prodi/katalog/edit/{{ c.id }}" method="POST">
+                                                <div class="modal-header" style="background:#2d3136; color:#fff;">
+                                                    <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
+                                                    <h4 class="modal-title" style="font-weight:700;">Edit Mata Kuliah: {{ c.code }}</h4>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div class="form-group">
+                                                        <label>Nama Mata Kuliah:</label>
+                                                        <input type="text" name="name" class="form-control" value="{{ c.name }}" required>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <div class="form-group">
+                                                                <label>SKS:</label>
+                                                                <input type="number" name="sks" class="form-control" value="{{ c.sks }}" min="1" max="6" required>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <div class="form-group">
+                                                                <label>Kuota:</label>
+                                                                <input type="number" name="quota" class="form-control" value="{{ c.quota }}" min="5" max="60" required>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label>Dosen Pengampu:</label>
+                                                        <select name="lecturer_id" class="form-control" required>
+                                                            {% for d in lecturers %}
+                                                                <option value="{{ d.id }}" {% if d.id == c.lecturer_id %}selected{% endif %}>{{ d.name }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-md-4">
+                                                            <div class="form-group" style="margin-bottom:0;">
+                                                                <label>Semester:</label>
+                                                                <select name="semester" class="form-control">
+                                                                    {% for s in [1, 2, 3, 4, 5, 6] %}
+                                                                        <option value="{{ s }}" {% if c.semester == s %}selected{% endif %}>Semester {{ s }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="form-group" style="margin-bottom:0;">
+                                                                <label>Kelas:</label>
+                                                                <input type="text" name="class_name" class="form-control" value="{{ c.class_name or '1ATI' }}">
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="form-group" style="margin-bottom:0;">
+                                                                <label>Sifat (W/P):</label>
+                                                                <select name="wp_type" class="form-control">
+                                                                    <option value="W" {% if (c.wp_type or 'W') == 'W' %}selected{% endif %}>Wajib (W)</option>
+                                                                    <option value="P" {% if c.wp_type == 'P' %}selected{% endif %}>Pilihan (P)</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <input type="hidden" name="schedule_day" value="{{ c.schedule_day }}">
+                                                    <input type="hidden" name="schedule_time" value="{{ c.schedule_time }}">
+                                                    <input type="hidden" name="room" value="{{ c.room }}">
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Simpan</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ADD MODAL -->
+            <div class="modal fade" id="addCourseModal" tabindex="-1" role="dialog">
+                <div class="modal-dialog" role="document">
+                    <div class="modal-content">
+                        <form action="/prodi/katalog/add" method="POST">
+                            <div class="modal-header" style="background:#2d3136; color:#fff;">
+                                <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
+                                <h4 class="modal-title" style="font-weight:700;">Tambah Mata Kuliah ke Katalog</h4>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Kode Mata Kuliah:</label>
+                                            <input type="text" name="code" class="form-control" required placeholder="TIF-310" style="text-transform:uppercase;">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <div class="form-group">
+                                            <label>Nama Mata Kuliah:</label>
+                                            <input type="text" name="name" class="form-control" required placeholder="Rekayasa Perangkat Lunak Lanjut">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Bobot SKS:</label>
+                                            <input type="number" name="sks" class="form-control" value="3" min="1" max="6" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Kuota Mahasiswa:</label>
+                                            <input type="number" name="quota" class="form-control" value="25" min="5" max="60" required>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Hari Perkuliahan:</label>
+                                            <select name="schedule_day" class="form-control" required>
+                                                <option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Waktu Perkuliahan:</label>
+                                            <input type="text" name="schedule_time" class="form-control" value="08.00 - 10.30 WIB" required>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Tempat / Ruang Kuliah:</label>
+                                    <input type="text" name="room" class="form-control" value="Ruang Kuliah FST 401" required>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Paket Semester:</label>
+                                            <select name="semester" class="form-control">
+                                                {% for s in [1, 2, 3, 4, 5, 6] %}
+                                                    <option value="{{ s }}">Semester {{ s }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Nama Kelas:</label>
+                                            <input type="text" name="class_name" class="form-control" value="1ATI" placeholder="Contoh: 3ATI">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Sifat (W/P):</label>
+                                            <select name="wp_type" class="form-control">
+                                                <option value="W">Wajib (W)</option>
+                                                <option value="P">Pilihan (P)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label>Penugasan Calon Dosen Pengampu:</label>
+                                    <select name="lecturer_id" class="form-control" required>
+                                        {% for d in lecturers %}
+                                            <option value="{{ d.id }}">{{ d.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                                <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Tambah Mata Kuliah</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

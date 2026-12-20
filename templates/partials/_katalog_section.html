@@ -1,0 +1,148 @@
+<h4 style="margin-top:20px; font-weight:700; color:#212529; border-bottom:2px solid #343a40; padding-bottom:8px;">
+    Informasi Matakuliah Ditawarkan
+</h4>
+
+<h5 style="font-weight:700; color:#212529; margin-top:12px;">
+    {{ active_semester }}
+</h5>
+
+<!-- FORM FILTER PROGRAM STUDI -->
+<form class="form-common" method="GET" action="{{ catalog_action|default('/') }}" name="frmProdi">
+    <table class="table" style="margin-bottom:15px;">
+        <tbody>
+            <tr>
+                <th width="25%" style="vertical-align:middle; font-weight:700; border-top:none;">Program Studi&nbsp;</th>
+                <td style="border-top:none;">
+                    <select name="prodi" class="form-control" style="max-width:400px; display:inline-block;" onchange="this.form.submit()">
+                        <option value="ALL" {% if selected_prodi == 'ALL' %}selected{% endif %}>SEMUA PROGRAM STUDI (TERMASUK LINTAS PRODI)</option>
+                        {% if programs %}
+                            {% for p in programs %}
+                                <option value="{{ p.code }}" {% if selected_prodi == p.code %}selected{% endif %}>{{ p.name|upper }}</option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="60" {% if selected_prodi == '60' %}selected{% endif %}>TEKNIK INFORMATIKA</option>
+                            <option value="55" {% if selected_prodi == '55' %}selected{% endif %}>SISTEM INFORMASI</option>
+                            <option value="70" {% if selected_prodi == '70' %}selected{% endif %}>PENDIDIKAN DOKTER</option>
+                        {% endif %}
+                    </select>
+                    <input type="submit" value="Lihat" class="btn btn-primary" style="margin-left:8px; font-weight:600; padding:6px 16px;">
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</form>
+
+<!-- ACCORDION PER PAKET SEMESTER (1 S/D 6) -->
+<div style="clear:both;">
+    {% for sem in [1, 2, 3, 4, 5, 6] %}
+    {% set sem_courses = grouped_courses.get(sem, []) %}
+    <div class="urlShowingMatkul" onclick="toggleSemester({{ sem }})">
+        <a id="showingMatkul_{{ sem }}" href="javascript:void(0)" class="hideMatkul">
+            <i class="fa fa-list-alt"></i>
+            &nbsp;
+            <strong>Paket Semester {{ sem }}</strong>
+            <div style="float:right;">
+                <span class="fontAwesomeDown{{ sem }}" style="display: inline;">
+                    <i class="fa fa-chevron-circle-down"></i>
+                </span>
+                <span class="fontAwesomeUp{{ sem }}" style="display: none;">
+                    <i class="fa fa-chevron-circle-up"></i>
+                </span>
+            </div>
+        </a>
+    </div>
+
+    <div id="semester_{{ sem }}" class="semester-table-container" style="margin-left: 7px; display: none; margin-top: 6px; margin-bottom: 15px;">
+        <div class="box-body table-responsive">
+            <table class="table table-bordered table-hover" style="font-size:13px; vertical-align:middle; margin-bottom:0;">
+                <thead style="background:#ecf0f2; color:#000;">
+                    <tr>
+                        <th width="4%" class="text-center">No.</th>
+                        <th width="10%">Kode</th>
+                        <th width="19%">MataKuliah</th>
+                        <th width="17%">Waktu &amp; Tempat</th>
+                        <th width="16%">Nama Dosen</th>
+                        <th width="7%" class="text-center">Kelas</th>
+                        <th width="5%" class="text-center">W/P</th>
+                        <th width="5%" class="text-center">SKS</th>
+                        <th width="8%" class="text-center">KUOTA KELAS</th>
+                        <th width="9%" class="text-center">STATUS KELAS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if not sem_courses %}
+                    <tr>
+                        <td colspan="10" class="text-center text-muted" style="padding:20px;">
+                            <i class="fa fa-info-circle"></i> Tidak ada mata kuliah yang ditawarkan untuk Paket Semester {{ sem }} pada filter Prodi ini.
+                        </td>
+                    </tr>
+                    {% endif %}
+
+                    {% for c in sem_courses %}
+                    <tr>
+                        <td class="text-center">{{ loop.index }}.</td>
+                        <td>
+                            <strong style="color:#212529;">{{ c.code }}</strong><br>
+                            <small class="text-muted">{{ c.prodi_name }}</small>
+                        </td>
+                        <td>
+                            <b>{{ c.name }}</b>
+                        </td>
+                        <td>
+                            <div><i class="fa fa-clock-o text-muted"></i> {{ c.schedule_day }}, {{ c.schedule_time }}</div>
+                            <small class="text-muted"><i class="fa fa-map-marker"></i> {{ c.room }}</small>
+                        </td>
+                        <td>
+                            <i class="fa fa-user-circle text-muted"></i> {{ c.lecturer_name or 'Belum Ditugaskan' }}
+                        </td>
+                        <td class="text-center">
+                            <span class="btn btn-default btn-xs" style="font-weight:bold; font-size:11px; padding:2px 8px; border-radius:3px; background:#f8f9fa;">
+                                {{ c.class_name or (sem ~ 'ATI') }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <span class="label {% if c.wp_type == 'W' %}label-primary{% else %}label-info{% endif %}" style="font-size:10px;">
+                                {{ c.wp_type or 'W' }}
+                            </span>
+                        </td>
+                        <td class="text-center col-sks"><b style="color:#000; font-size:13px;">{{ c.sks }}</b></td>
+                        <td class="text-center">
+                            <b>{{ c.enrolled_count }}</b> / {{ c.quota }}
+                            <div class="progress" style="height:5px; margin:4px 0 0 0;">
+                                {% set pct = (c.enrolled_count / c.quota * 100) if c.quota > 0 else 0 %}
+                                <div class="progress-bar {% if pct >= 100 %}progress-bar-danger{% elif pct >= 70 %}progress-bar-warning{% else %}progress-bar-primary{% endif %}"
+                                     role="progressbar" style="width: {{ pct }}%;"></div>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            {% if c.status == 'Dibuka' %}
+                                <span class="badge-status status-dibuka"><i class="fa fa-check"></i> Dibuka</span>
+                            {% elif c.status == 'Dispensasi Buka' %}
+                                <span class="badge-status status-dispensasi"><i class="fa fa-handshake-o"></i> Dispensasi</span>
+                            {% elif c.status == 'Dibatalkan' %}
+                                <span class="badge-status status-dibatalkan"><i class="fa fa-times"></i> Dibatalkan</span>
+                            {% elif c.status == 'Menunggu Kebijakan Prodi' %}
+                                <span class="badge-status status-menunggu"><i class="fa fa-hourglass-half"></i> Evaluasi Prodi</span>
+                            {% elif c.status == 'Ditawarkan' %}
+                                <span class="label label-info" style="font-size:11px;"><i class="fa fa-list"></i> Ditawarkan</span>
+                            {% else %}
+                                <span class="badge-status status-menunggu"><i class="fa fa-clock-o"></i> Menunggu Dosen</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div style="padding:10px;"></div>
+    {% if reg_status == 'Buka' or current_role != 'mahasiswa' %}
+    <div class="divTombol" align="center" style="margin:20px 0;">
+        <a href="/krs" class="btn btn-primary" style="font-weight:700; padding:9px 24px; font-size:13px;">
+            <i class="fa fa-pencil-square-o"></i> ISI KRS
+        </a>
+    </div>
+    {% endif %}
+</div>

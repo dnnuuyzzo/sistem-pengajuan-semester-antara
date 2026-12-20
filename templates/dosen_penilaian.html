@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% block title %}Lembar Penilaian Akhir Semester Antara - Dosen Pengampu{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="/dosen">Dosen Pengampu</a></li>
+<li class="active">Lembar Penilaian &amp; Kelulusan SA</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <h4 class="page-header clearfix">
+                Lembar Penilaian &amp; Penentuan Kelulusan Semester Antara
+                <a href="/dosen" class="btn btn-xs btn-default pull-right" style="font-weight:600;">
+                    <i class="fa fa-arrow-left"></i> Kembali ke Dasbor Dosen
+                </a>
+            </h4>
+
+            <!-- RINGKASAN STATISTIK PENILAIAN -->
+            <div class="row" style="margin-bottom:18px;">
+                <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
+                    <div class="stat-mini-card">
+                        <div class="stat-mini-label">Total Peserta Resmi</div>
+                        <div class="stat-mini-value">{{ stats.total }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
+                    <div class="stat-mini-card stat-mini-success">
+                        <div class="stat-mini-label">Dinyatakan Lulus</div>
+                        <div class="stat-mini-value">{{ stats.passed }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
+                    <div class="stat-mini-card stat-mini-danger">
+                        <div class="stat-mini-label">Tidak Lulus / Gagal</div>
+                        <div class="stat-mini-value">{{ stats.failed }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
+                    <div class="stat-mini-card stat-mini-warning">
+                        <div class="stat-mini-label">Belum Dinilai</div>
+                        <div class="stat-mini-value">{{ stats.pending }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FILTER MATA KULIAH -->
+            {% if distinct_courses %}
+            <form method="GET" action="/dosen/penilaian" class="form-inline" style="margin-bottom:15px;">
+                <div class="form-group">
+                    <label for="courseFilter" style="font-size:12.5px; margin-right:8px;">Filter Mata Kuliah:</label>
+                    <select id="courseFilter" name="course" class="form-control input-sm" onchange="this.form.submit()" style="min-width:280px;">
+                        <option value="ALL" {% if selected_course == 'ALL' %}selected{% endif %}>Semua Mata Kuliah Diampu</option>
+                        {% for dc in distinct_courses %}
+                        <option value="{{ dc.code }}" {% if selected_course == dc.code %}selected{% endif %}>{{ dc.code }} &mdash; {{ dc.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </form>
+            {% endif %}
+
+            <!-- TABEL INPUT PENILAIAN -->
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
+                        <tr>
+                            <th class="text-center" style="width:35px;">No</th>
+                            <th style="width:170px;">Mata Kuliah</th>
+                            <th style="width:160px;">Waktu &amp; Tempat</th>
+                            <th style="width:175px;">Mahasiswa</th>
+                            <th class="text-center" style="width:110px;">Nilai</th>
+                            <th>Input Nilai</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if not roster %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted" style="padding:25px;">
+                                Belum ada peserta yang dapat dinilai.
+                            </td>
+                        </tr>
+                        {% endif %}
+
+                        {% for r in roster %}
+                        <tr class="grading-row" data-item-id="{{ r.item_id }}">
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td>
+                                <strong>{{ r.course_code }}</strong><br>
+                                <small class="text-muted">{{ r.course_name }}</small>
+                            </td>
+                            <td>
+                                <div>{{ r.schedule_day }}, {{ r.schedule_time }}</div>
+                                <small class="text-muted">{{ r.room }}</small>
+                            </td>
+                            <td>
+                                <b>{{ r.student_name }}</b><br>
+                                <small class="text-muted">{{ r.nim_nip }} &bull; {{ r.prodi }}</small>
+                            </td>
+                            <td class="text-center">
+                                {% if r.final_grade %}
+                                    <span class="grade-pill {% if r.final_grade in ['A', 'A-'] %}grade-a{% elif r.final_grade in ['B+', 'B', 'B-'] %}grade-b{% elif r.final_grade in ['C+', 'C'] %}grade-c{% else %}grade-fail{% endif %}">
+                                        {{ r.final_grade }}
+                                    </span>
+                                    <div style="font-size:11px; margin-top:3px;">
+                                        <b>{{ "%.1f"|format(r.numeric_score) if r.numeric_score is not none else '-' }}</b>
+                                        &bull; {{ r.pass_status }}
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form action="/dosen/penilaian/simpan/{{ r.item_id }}" method="POST" class="grading-form">
+                                    <input type="hidden" name="selected_course" value="{{ selected_course }}">
+                                    <div class="row" style="margin-bottom:6px;">
+                                        <div class="col-sm-6" style="padding-right:6px;">
+                                            <input type="number" name="numeric_score" class="form-control input-sm score-input"
+                                                   min="0" max="100" step="0.5" placeholder="Nilai (0-100)" required
+                                                   value="{{ r.numeric_score if r.numeric_score is not none else '' }}">
+                                        </div>
+                                        <div class="col-sm-6" style="padding-left:6px;">
+                                            <div class="live-grade-preview" style="padding-top:5px; font-size:12px; color:#666;">
+                                                {% if r.final_grade %}
+                                                    <b>{{ r.final_grade }}</b> ({{ r.pass_status }})
+                                                {% else %}
+                                                    &mdash;
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-sm-8" style="padding-right:6px;">
+                                            <input type="text" name="grade_notes" class="form-control input-sm"
+                                                   placeholder="Catatan (opsional)"
+                                                   value="{{ r.grade_notes or '' }}">
+                                        </div>
+                                        <div class="col-sm-4" style="padding-left:6px;">
+                                            <button type="submit" class="btn btn-primary btn-sm btn-block" style="font-weight:700;">
+                                                {% if r.final_grade %}Perbarui{% else %}Simpan{% endif %}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+    function computeGrade(score) {
+        if (score >= 80) return { letter: 'A', status: 'Lulus', cls: 'text-success' };
+        if (score >= 75) return { letter: 'B+', status: 'Lulus', cls: 'text-success' };
+        if (score >= 70) return { letter: 'B', status: 'Lulus', cls: 'text-success' };
+        if (score >= 65) return { letter: 'B-', status: 'Lulus', cls: 'text-success' };
+        if (score >= 60) return { letter: 'C+', status: 'Lulus', cls: 'text-success' };
+        if (score >= 55) return { letter: 'C', status: 'Lulus', cls: 'text-success' };
+        if (score >= 50) return { letter: 'C-', status: 'Tidak Lulus', cls: 'text-danger' };
+        if (score >= 40) return { letter: 'D', status: 'Tidak Lulus', cls: 'text-danger' };
+        return { letter: 'E', status: 'Tidak Lulus', cls: 'text-danger' };
+    }
+
+    function updatePreview($form) {
+        var raw = $.trim($form.find('.score-input').val());
+        var $preview = $form.find('.live-grade-preview');
+
+        if (raw === '') {
+            $preview.html('<span class="text-muted">&mdash;</span>');
+            return;
+        }
+
+        var val = parseFloat(raw);
+        if (isNaN(val) || val < 0 || val > 100) {
+            $preview.html('<span class="text-danger">Harus 0–100</span>');
+            return;
+        }
+
+        var g = computeGrade(val);
+        $preview.html('<b class="' + g.cls + '">' + g.letter + '</b> <span class="' + g.cls + '">(' + g.status + ')</span>');
+    }
+
+    $(document).ready(function() {
+        $('.grading-form').each(function() {
+            var $form = $(this);
+            $form.find('.score-input').on('input change', function() {
+                updatePreview($form);
+            });
+        });
+    });
+})();
+</script>
+{% endblock %}

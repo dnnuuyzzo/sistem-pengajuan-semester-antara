@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+{% block title %}Lembar Hasil Penilaian Semester Antara - Mahasiswa{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="#">Mahasiswa</a></li>
+<li class="active">Lembar Hasil Penilaian Semester Antara</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <h4 class="page-header clearfix">
+                Lembar Hasil Penilaian &amp; Daftar Nilai Mata Kuliah
+                <span class="pull-right label label-info" style="font-size:12px;">
+                    {{ active_semester }}
+                </span>
+            </h4>
+
+            <!-- PROFIL RINGKAS MAHASISWA -->
+            <div class="well well-sm" style="background:#f8f9fa; border-color:#e9ecef; margin-bottom:16px;">
+                <div class="row" style="font-size:12px;">
+                    <div class="col-md-4 col-sm-6">
+                        <strong>NIM:</strong> {{ student.nim_nip }}<br>
+                        <strong>Nama:</strong> {{ student.name }}
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <strong>Program Studi:</strong> {{ student.prodi }}<br>
+                        <strong>Semester / IPK:</strong> Semester {{ student.semester }} &bull; IPK <b>{{ "%.2f"|format(student.ipk or 0) }}</b>
+                    </div>
+                    <div class="col-md-4 col-sm-12">
+                        <strong>Dosen Pembimbing Akademik:</strong><br>
+                        <i class="fa fa-user-circle"></i> {{ student.dpa_name or 'Anif Hanifa Setianingrum, M.Si.' }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATISTIK RINGKAS PENILAIAN -->
+            <div class="row" style="margin-bottom:18px;">
+                <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
+                    <div class="stat-mini-card">
+                        <div class="stat-mini-label">Total MK Dinilai</div>
+                        <div class="stat-mini-value">{{ summary.total_graded_courses }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
+                    <div class="stat-mini-card stat-mini-success">
+                        <div class="stat-mini-label">Nilai &ge; B</div>
+                        <div class="stat-mini-value">{{ summary.above_b_count }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
+                    <div class="stat-mini-card stat-mini-warning">
+                        <div class="stat-mini-label">Nilai &lt; B</div>
+                        <div class="stat-mini-value">{{ summary.below_b_count }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
+                    <div class="stat-mini-card {% if summary.sa_failed > 0 %}stat-mini-danger{% elif summary.sa_passed > 0 %}stat-mini-success{% endif %}">
+                        <div class="stat-mini-label">SA (Lulus / Gagal / Tunggu)</div>
+                        <div class="stat-mini-value" style="font-size:18px; padding-top:4px;">
+                            <span class="text-success">{{ summary.sa_passed }}</span> /
+                            <span class="text-danger">{{ summary.sa_failed }}</span> /
+                            <span class="text-warning">{{ summary.sa_pending }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RINGKASAN HASIL PENILAIAN SEMESTER ANTARA AKTIF -->
+            <div class="panel panel-default" style="border-left:4px solid #24292e; margin-bottom:20px;">
+                <div class="panel-heading" style="background:#f8f9fa; font-weight:700; color:#212529; font-size:13px;">
+                    <i class="fa fa-trophy text-primary"></i> Hasil Penilaian Semester Antara
+                </div>
+                <div class="panel-body" style="padding:12px 15px;">
+                    {% if sa_items %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover" style="font-size:12.5px; margin-bottom:0; vertical-align:middle;">
+                            <thead style="background:#ecf0f2; color:#000;">
+                                <tr>
+                                    <th class="text-center" style="width:40px;">No</th>
+                                    <th style="width:105px;">Kode MK</th>
+                                    <th>Mata Kuliah &amp; Dosen</th>
+                                    <th>Waktu &amp; Tempat</th>
+                                    <th class="text-center" style="width:55px;">SKS</th>
+                                    <th class="text-center" style="width:95px;">Nilai Angka</th>
+                                    <th class="text-center" style="width:90px;">Nilai Huruf</th>
+                                    <th class="text-center" style="width:140px;">Status</th>
+                                    <th>Catatan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in sa_items %}
+                                <tr>
+                                    <td class="text-center">{{ loop.index }}</td>
+                                    <td><strong>{{ item.course_code }}</strong></td>
+                                    <td>
+                                        <b>{{ item.course_name }}</b><br>
+                                        <small class="text-muted">
+                                            Sem. {{ item.course_semester }} &bull; {{ item.lecturer_name or '-' }}
+                                            &bull; {{ item.jenis_pengambilan }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div><i class="fa fa-clock-o text-muted"></i> {{ item.schedule_day }}, {{ item.schedule_time }}</div>
+                                        <small class="text-muted"><i class="fa fa-map-marker"></i> {{ item.room }}</small>
+                                    </td>
+                                    <td class="text-center"><b>{{ item.sks }}</b></td>
+                                    <td class="text-center">
+                                        {% if item.numeric_score is not none %}
+                                            <b style="font-size:13px; color:#212529;">{{ "%.1f"|format(item.numeric_score) }}</b>
+                                        {% else %}
+                                            <span class="text-muted">&mdash;</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if item.final_grade %}
+                                            <strong>{{ item.final_grade }}</strong>
+                                        {% else %}
+                                            <span class="text-muted">&mdash;</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if item.pass_status == 'Lulus' %}
+                                            <span>Lulus</span>
+                                        {% elif item.pass_status == 'Tidak Lulus' %}
+                                            <span>Tidak Lulus</span>
+                                        {% else %}
+                                            <span>Menunggu Nilai</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if item.grade_notes %}
+                                            <span style="font-size:12px; color:#333;">{{ item.grade_notes }}</span>
+                                        {% else %}
+                                            <span class="text-muted">&mdash;</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-muted" style="font-size:12.5px;">
+                        Belum ada mata kuliah Semester Antara terdaftar lunas.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- FILTER PRODI & ACCORDION ROLL-DOWN / ROLL-UP PER SEMESTER -->
+            <h4 style="margin-top:24px; font-weight:700; color:#212529; border-bottom:2px solid #343a40; padding-bottom:8px;">
+                Daftar Nilai per Paket Semester
+            </h4>
+
+            <form class="form-common" method="GET" action="/hasil_penilaian" name="frmProdiNilai">
+                <table class="table" style="margin-bottom:15px;">
+                    <tbody>
+                        <tr>
+                            <th width="25%" style="vertical-align:middle; font-weight:700; border-top:none;">Program Studi&nbsp;</th>
+                            <td style="border-top:none;">
+                                <select name="prodi" class="form-control" style="max-width:400px; display:inline-block;" onchange="this.form.submit()">
+                                    <option value="ALL" {% if selected_prodi == 'ALL' %}selected{% endif %}>SEMUA PROGRAM STUDI (TERMASUK LINTAS PRODI)</option>
+                                    {% for p in programs %}
+                                        <option value="{{ p.code }}" {% if selected_prodi == p.code %}selected{% endif %}>{{ p.code }} - {{ p.name|upper }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="submit" value="Lihat" class="btn btn-primary" style="margin-left:8px; font-weight:600; padding:6px 16px;">
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </form>
+
+            <!-- ACCORDION SEMESTER 1 S/D 6 -->
+            <div style="clear:both;">
+                {% for sem in [1, 2, 3, 4, 5, 6] %}
+                {% set sem_courses = grouped_courses.get(sem, []) %}
+                <div class="urlShowingMatkul" onclick="toggleNilaiSemester({{ sem }})">
+                    <a id="showingNilai_{{ sem }}" href="javascript:void(0)" class="hideMatkul">
+                        <i class="fa fa-graduation-cap"></i>
+                        &nbsp;
+                        <strong>Paket Semester {{ sem }}</strong>
+                        <div style="float:right;">
+                            <span class="nilaiChevronDown{{ sem }}" style="display: inline;">
+                                <i class="fa fa-chevron-circle-down"></i>
+                            </span>
+                            <span class="nilaiChevronUp{{ sem }}" style="display: none;">
+                                <i class="fa fa-chevron-circle-up"></i>
+                            </span>
+                        </div>
+                    </a>
+                </div>
+
+                <div id="nilai_semester_{{ sem }}" class="semester-table-container" style="margin-left: 7px; display: none; margin-top: 6px; margin-bottom: 15px;">
+                    <div class="box-body table-responsive">
+                        <table class="table table-bordered table-hover" style="font-size:13px; vertical-align:middle; margin-bottom:0;">
+                            <thead style="background:#ecf0f2; color:#000;">
+                                <tr>
+                                    <th width="4%" class="text-center">No.</th>
+                                    <th width="10%">Kode</th>
+                                    <th width="22%">Mata Kuliah &amp; Dosen Pengampu</th>
+                                    <th width="16%">Waktu &amp; Tempat</th>
+                                    <th width="7%" class="text-center">Kelas</th>
+                                    <th width="5%" class="text-center">SKS</th>
+                                    <th width="8%" class="text-center">Nilai Angka</th>
+                                    <th width="8%" class="text-center">Nilai Huruf</th>
+                                    <th width="20%" class="text-center">Status Kelulusan &amp; Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if not sem_courses %}
+                                <tr>
+                                    <td colspan="9" class="text-center text-muted" style="padding:20px;">
+                                        <i class="fa fa-info-circle"></i> Tidak ada mata kuliah pada Paket Semester {{ sem }} untuk filter Prodi ini.
+                                    </td>
+                                </tr>
+                                {% endif %}
+
+                                {% for c in sem_courses %}
+                                <tr>
+                                    <td class="text-center">{{ loop.index }}.</td>
+                                    <td>
+                                        <strong style="color:#212529;">{{ c.code }}</strong><br>
+                                        <small class="text-muted">{{ c.prodi_name }}</small>
+                                    </td>
+                                    <td>
+                                        <b>{{ c.name }}</b><br>
+                                        <small class="text-muted">
+                                            <i class="fa fa-user-circle"></i> {{ c.lecturer_name or 'Belum Ditugaskan' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div><i class="fa fa-clock-o text-muted"></i> {{ c.schedule_day }}, {{ c.schedule_time }}</div>
+                                        <small class="text-muted"><i class="fa fa-map-marker"></i> {{ c.room }}</small>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="btn btn-default btn-xs" style="font-weight:bold; font-size:11px; padding:2px 8px; border-radius:3px;">
+                                            {{ c.class_name or (sem ~ 'ATI') }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center col-sks"><b>{{ c.sks }}</b></td>
+                                    <td class="text-center">
+                                        {% if c.numeric_score is not none %}
+                                            <b style="color:#212529; font-size:13px;">{{ "%.1f"|format(c.numeric_score) }}</b>
+                                        {% else %}
+                                            <span class="text-muted">&mdash;</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if c.final_grade %}
+                                            <strong>{{ c.final_grade }}</strong>
+                                        {% else %}
+                                            <span class="text-muted">&mdash;</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if c.grade_source == 'SA' %}
+                                            {% if c.pass_status == 'Lulus' %}
+                                                <span>Lulus (Nilai SA)</span>
+                                            {% else %}
+                                                <span>Tidak Lulus (Nilai SA)</span>
+                                            {% endif %}
+                                            {% if c.grade_notes %}
+                                                <div style="font-size:11px; color:#555; margin-top:4px; font-style:italic;">"{{ c.grade_notes }}"</div>
+                                            {% endif %}
+                                        {% elif c.grade_source == 'SA_PENDING' %}
+                                            <span>Menunggu Penilaian SA</span>
+                                            {% if c.final_grade %}
+                                                <div style="font-size:10.5px; color:#666; margin-top:3px;">Nilai sebelumnya: <b>{{ c.final_grade }}</b></div>
+                                            {% endif %}
+                                        {% elif c.grade_source == 'RIWAYAT' %}
+                                            {% if c.final_grade in ['A', 'A-', 'B+', 'B', 'B-'] %}
+                                                <span>Lulus</span>
+                                            {% elif c.final_grade in ['C+', 'C'] %}
+                                                <span>Boleh Perbaikan</span>
+                                            {% else %}
+                                                <span>Perlu Perbaikan</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted" style="font-size:11.5px;">Belum Diambil</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="text/javascript">
+    function showNilaiSemester(sem) {
+        $('#nilai_semester_' + sem).slideDown('fast', function() {
+            $('.nilaiChevronDown' + sem).hide();
+            $('.nilaiChevronUp' + sem).show();
+        });
+    }
+
+    function hideNilaiSemester(sem) {
+        $('#nilai_semester_' + sem).slideUp('fast', function() {
+            $('.nilaiChevronDown' + sem).show();
+            $('.nilaiChevronUp' + sem).hide();
+        });
+    }
+
+    function toggleNilaiSemester(sem) {
+        if ($('#nilai_semester_' + sem).is(':visible')) {
+            hideNilaiSemester(sem);
+        } else {
+            showNilaiSemester(sem);
+        }
+    }
+
+    $(document).ready(function() {
+        showNilaiSemester({{ default_open_semester|default(1) }});
+    });
+</script>
+{% endblock %}

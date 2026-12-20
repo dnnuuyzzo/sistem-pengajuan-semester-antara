@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Verifikasi KRS Mahasiswa Bimbingan - Dosen Pembimbing Akademik{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="#">Dosen Pembimbing Akademik</a></li>
+<li class="active">Verifikasi KRS</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
+                        <tr>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th style="width: 110px;">NIM</th>
+                            <th>Nama Mahasiswa</th>
+                            <th class="text-center" style="width: 75px;">Semester</th>
+                            <th class="text-center" style="width: 65px;">IPK</th>
+                            <th>Nama Mata Kuliah yang Diambil</th>
+                            <th class="text-center" style="width: 85px;">Total SKS</th>
+                            <th class="text-center" style="width: 145px;">Status Verifikasi</th>
+                            <th class="text-center" style="width: 150px;">Keputusan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if not applications %}
+                        <tr>
+                            <td colspan="9" class="text-center text-muted" style="padding:25px;">
+                                Belum ada pengajuan KRS mahasiswa bimbingan.
+                            </td>
+                        </tr>
+                        {% endif %}
+
+                        {% for app in applications %}
+                        <tr>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td><strong>{{ app.nim_nip }}</strong></td>
+                            <td><b>{{ app.student_name }}</b></td>
+                            <td class="text-center">{{ app.semester }}</td>
+                            <td class="text-center"><b>{{ "%.2f"|format(app.ipk or 0) }}</b></td>
+                            <td>
+                                {% for item in app.krs_items %}
+                                    {% if item.status == 'Aktif' %}
+                                    <div style="margin-bottom:2px;">{{ item.name }}</div>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                            <td class="text-center"><b>{{ app.total_sks }}</b></td>
+                            <td class="text-center">
+                                {% if app.status == 'Diajukan' %}
+                                    <span class="label label-warning" style="font-size:11px;">Menunggu Verifikasi</span>
+                                {% elif app.status == 'Disetujui DPA' %}
+                                    <span class="label label-success" style="font-size:11px;">Disetujui</span>
+                                {% elif app.status == 'Ditolak DPA' %}
+                                    <span class="label label-danger" style="font-size:11px;">Ditolak</span>
+                                {% elif app.status == 'Lunas' %}
+                                    <span class="label label-primary" style="font-size:11px;">Lunas</span>
+                                {% else %}
+                                    <span class="label label-default">{{ app.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if app.status == 'Diajukan' %}
+                                    <form action="/dpa/approve/{{ app.id }}" method="POST" style="display:inline-block;">
+                                        <button type="submit" class="btn btn-xs btn-primary" onclick="return confirm('Setujui KRS {{ app.student_name }}?')">
+                                            <i class="fa fa-check"></i> Setuju
+                                        </button>
+                                    </form>
+
+                                    <button type="button" class="btn btn-xs btn-danger" data-toggle="modal" data-target="#rejectModal{{ app.id }}">
+                                        <i class="fa fa-times"></i> Tolak
+                                    </button>
+
+                                    <div class="modal fade text-left" id="rejectModal{{ app.id }}" tabindex="-1" role="dialog">
+                                        <div class="modal-dialog" role="document">
+                                            <div class="modal-content">
+                                                <form action="/dpa/reject/{{ app.id }}" method="POST">
+                                                    <div class="modal-header" style="background:#2d3136; color:#fff;">
+                                                        <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
+                                                        <h4 class="modal-title"><i class="fa fa-exclamation-triangle"></i> Tolak Pengajuan KRS</h4>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <p>Mahasiswa: <b>{{ app.student_name }}</b> ({{ app.nim_nip }}) | IPK: <b>{{ "%.2f"|format(app.ipk or 0) }}</b></p>
+                                                        <div class="form-group">
+                                                            <label>Catatan Perbaikan:</label>
+                                                            <textarea name="notes" class="form-control" rows="3" required placeholder="Tuliskan alasan penolakan atau arahan perbaikan..."></textarea>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                                                        <button type="submit" class="btn btn-danger"><i class="fa fa-send"></i> Tolak KRS</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted" style="font-size:11px;">
+                                        <i class="fa fa-check-circle text-success"></i> Selesai
+                                        {% if app.dpa_notes and app.status == 'Ditolak DPA' %}
+                                            <br><i>"{{ app.dpa_notes }}"</i>
+                                        {% endif %}
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

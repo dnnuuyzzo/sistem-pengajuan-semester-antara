@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}Penugasan Mengajar - Dosen Pengampu{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="#">Dosen Pengampu</a></li>
+<li class="active">Penugasan Mengajar</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <h4 class="page-header">Penugasan Mengajar</h4>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
+                        <tr>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th>Kode Mata Kuliah</th>
+                            <th class="text-center" style="width: 55px;">SKS</th>
+                            <th>Waktu &amp; Tempat</th>
+                            <th class="text-center" style="width: 110px;">Kursi Terisi</th>
+                            <th class="text-center" style="width: 140px;">Status Prodi</th>
+                            <th class="text-center" style="width: 155px;">Konfirmasi</th>
+                            <th class="text-center" style="width: 155px;">Kelas Dispensasi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if not courses %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted" style="padding:25px;">
+                                Belum ada mata kuliah yang ditugaskan.
+                            </td>
+                        </tr>
+                        {% endif %}
+
+                        {% for c in courses %}
+                        {% set is_dispensation_requested = (c.dispensation_requested == 1 or c.status == 'Menunggu Kebijakan Prodi') %}
+                        <tr>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td>
+                                <strong>{{ c.code }}</strong><br>
+                                <small class="text-muted">{{ c.name }}</small>
+                            </td>
+                            <td class="text-center col-sks"><b>{{ c.sks }}</b></td>
+                            <td>
+                                <div>{{ c.schedule_day }}, {{ c.schedule_time }}</div>
+                                <small class="text-muted">{{ c.room }}</small>
+                            </td>
+                            <td class="text-center">
+                                <b>{{ c.enrolled_count }}</b> / {{ c.quota }}
+                            </td>
+                            <td class="text-center">
+                                {% if c.status == 'Dibuka' %}
+                                    <span class="badge-status status-dibuka">Dibuka</span>
+                                {% elif c.status == 'Dispensasi Buka' %}
+                                    <span class="badge-status status-dispensasi">Dispensasi Buka</span>
+                                {% elif c.status == 'Dibatalkan' %}
+                                    <span class="badge-status status-dibatalkan">Dibatalkan</span>
+                                {% elif c.status == 'Menunggu Kebijakan Prodi' %}
+                                    <span class="badge-status status-menunggu">Evaluasi Prodi</span>
+                                {% elif c.status == 'Ditawarkan' %}
+                                    <span class="label label-info">Ditawarkan</span>
+                                {% else %}
+                                    <span class="badge-status status-menunggu">{{ c.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if c.lecturer_agreed == 1 %}
+                                    <span class="label label-success"><i class="fa fa-check"></i> Bersedia</span>
+                                {% elif c.lecturer_agreed == -1 %}
+                                    <span class="label label-danger"><i class="fa fa-times"></i> Tolak</span>
+                                {% else %}
+                                    <form action="/dosen/confirm/{{ c.id }}" method="POST" style="display:inline-block;">
+                                        <input type="hidden" name="agreed" value="1">
+                                        <button type="submit" class="btn btn-xs btn-primary"><i class="fa fa-check"></i> Bersedia</button>
+                                    </form>
+                                    <form action="/dosen/confirm/{{ c.id }}" method="POST" style="display:inline-block;">
+                                        <input type="hidden" name="agreed" value="0">
+                                        <button type="submit" class="btn btn-xs btn-danger"><i class="fa fa-times"></i> Tolak</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if is_dispensation_requested %}
+                                    {% if c.lecturer_dispensation_agreed == 1 %}
+                                        <span class="label label-info"><i class="fa fa-check"></i> Bersedia</span>
+                                    {% elif c.lecturer_dispensation_agreed == -1 %}
+                                        <span class="label label-danger"><i class="fa fa-times"></i> Tolak</span>
+                                    {% else %}
+                                        <form action="/dosen/dispensasi/{{ c.id }}" method="POST" style="display:inline-block;">
+                                            <input type="hidden" name="agreed" value="1">
+                                            <button type="submit" class="btn btn-xs btn-warning">Bersedia</button>
+                                        </form>
+                                        <form action="/dosen/dispensasi/{{ c.id }}" method="POST" style="display:inline-block;">
+                                            <input type="hidden" name="agreed" value="0">
+                                            <button type="submit" class="btn btn-xs btn-default">Tolak</button>
+                                        </form>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

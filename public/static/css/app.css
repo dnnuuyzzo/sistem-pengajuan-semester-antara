@@ -1,0 +1,693 @@
+/* Portal Akademik e-Semesta Custom Styles */
+body {
+    background-color: #f2f1f1;
+    font-family: 'Open Sans', Arial, sans-serif;
+    color: #333;
+}
+
+.topbar {
+    background-color: #1a1a1a;
+    border-bottom: 3px solid #333333;
+    padding: 10px 0;
+    color: white;
+    width: 100%;
+    clear: both;
+    position: relative;
+    z-index: 100;
+}
+
+.univ-title h1 {
+    color: #fff;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin: 5px 0 0 10px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.univ-sub {
+    color: #d1d5db;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 2px;
+    line-height: 1.2;
+}
+
+.header-user-badge {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 6px 14px;
+    border-radius: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    display: inline-flex;
+    align-items: center;
+    color: #fff;
+    margin-top: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    user-select: none;
+}
+
+.header-user-badge:hover,
+.dropdown.open .header-user-badge {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.header-user-badge img {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    margin-right: 10px;
+    object-fit: cover;
+}
+
+.avatar-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #334155;
+    color: #cbd5e1;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    flex-shrink: 0;
+}
+
+.avatar-placeholder-sm {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+    margin-right: 10px;
+}
+
+.avatar-placeholder-md {
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
+    margin-right: 12px;
+}
+
+.avatar-placeholder-lg {
+    width: 112px;
+    height: 112px;
+    font-size: 46px;
+    background: #e2e8f0;
+    color: #94a3b8;
+    border: 3px solid #cbd5e1;
+}
+
+.avatar-placeholder-xs {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+    background: #e2e8f0;
+    color: #94a3b8;
+    border: 1px solid #cbd5e1;
+}
+
+.role-pill {
+    font-size: 10px;
+    background: #343a40;
+    color: #ffffff;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    margin-left: 5px;
+    border: 1px solid #495057;
+}
+
+.nav-main-bar {
+    background: #24292e;
+    border-bottom: 1px solid #1a1a1a;
+    width: 100%;
+    clear: both;
+    position: relative;
+    z-index: 99;
+    display: block !important;
+}
+
+.nav-main-bar ul.nav-menu {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex !important;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.nav-main-bar ul.nav-menu > li {
+    position: relative;
+}
+
+.nav-main-bar ul.nav-menu > li > a {
+    display: block;
+    padding: 12px 18px;
+    color: #e0e2e2;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.nav-main-bar ul.nav-menu > li:hover > a,
+.nav-main-bar ul.nav-menu > li.active > a {
+    background: #111111;
+    color: #ffffff;
+}
+
+.nav-main-bar ul.nav-menu > li .submenu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background: #24292e;
+    min-width: 230px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    padding: 0;
+    list-style: none;
+    border-top: 2px solid #555555;
+}
+
+.nav-main-bar ul.nav-menu > li:hover .submenu {
+    display: block;
+}
+
+.nav-main-bar ul.nav-menu > li .submenu li a {
+    display: block;
+    padding: 10px 16px;
+    color: #e0e2e2;
+    font-size: 12px;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.nav-main-bar ul.nav-menu > li .submenu li a:hover {
+    background: #3a3f44;
+    color: #ffffff;
+    padding-left: 20px;
+}
+
+.nav-main-bar ul.nav-menu > li > a .fa,
+.nav-main-bar ul.nav-menu > li .submenu li a .fa {
+    color: inherit;
+}
+
+.dropdown-menu li a .fa.text-muted {
+    color: #777777;
+}
+
+.role-switch-container {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    padding-right: 15px;
+}
+
+.role-switch-btn {
+    background: #343a40;
+    color: #ffffff;
+    border: 1px solid #495057;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.k-breadcrumbs {
+    margin-top: 15px;
+    margin-bottom: 15px;
+}
+
+.breadcrumb {
+    background-color: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px 15px;
+    font-size: 12px;
+}
+
+.breadcrumb > li {
+    display: inline-block;
+}
+
+.breadcrumb > li + li:before {
+    content: ">\00a0" !important;
+    padding: 0 8px;
+    color: #888;
+    font-weight: normal;
+}
+
+.breadcrumb > li > a {
+    color: #333333;
+    font-weight: 600;
+}
+
+.col-padded {
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    padding: 24px;
+    margin-bottom: 30px;
+}
+
+.page-header {
+    margin-top: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #212529;
+    border-bottom: 2px solid #343a40;
+    padding-bottom: 10px;
+}
+
+.page-header h4,
+h4.page-header {
+    font-weight: 700 !important;
+    color: #212529;
+}
+
+.badge-status {
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+.status-dibuka { background: #e2e3e5; color: #383d41; border: 1px solid #d6d8db; }
+.status-menunggu { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+.status-dispensasi { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+.status-dibatalkan { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+.status-lunas { background: #28a745; color: #fff; }
+.status-belum-lunas { background: #6c757d; color: #fff; }
+
+/* Global Table Styling: Baris satu (thead / header) abu-abu */
+.table thead,
+.table thead tr,
+.table > thead,
+.table > thead > tr {
+    background-color: #ecf0f2 !important;
+    color: #000000 !important;
+}
+
+.table thead th,
+.table > thead > tr > th,
+.table-bordered thead th,
+.table-bordered > thead > tr > th,
+table thead tr th {
+    color: #000000 !important;
+    font-weight: 700 !important;
+    font-size: 12px !important;
+    letter-spacing: 0.3px;
+    vertical-align: middle !important;
+    background-color: #ecf0f2 !important;
+    border-bottom: 2px solid #cbd5e1 !important;
+    border-top: none !important;
+}
+
+/* Semua baris selain baris 1 (tbody) dibuat berlatar belakang putih (#ffffff) */
+.table tbody tr,
+.table > tbody > tr,
+.table tbody td,
+.table > tbody > tr > td,
+.table tbody th,
+.table > tbody > tr > th,
+.table-striped tbody tr,
+.table-striped > tbody > tr:nth-of-type(odd),
+.table-striped > tbody > tr:nth-of-type(even),
+.table-striped tbody > tr:nth-child(2n+1) > td,
+.table-striped tbody > tr:nth-child(2n+1) > th,
+.table-striped tbody > tr:nth-child(2n) > td,
+.table-striped tbody > tr:nth-child(2n) > th,
+.table-striped > tbody > tr:nth-child(odd) > td,
+.table-striped > tbody > tr:nth-child(even) > td,
+.table-stripped tbody tr,
+.table-stripped tbody td,
+tr.table-common-even,
+tr.table-common-even td {
+    background-color: #ffffff !important;
+    background: #ffffff !important;
+    color: #212529 !important;
+}
+
+.table-hover tbody tr:hover,
+.table-hover tbody tr:hover > td,
+.table-hover tbody tr:hover > th {
+    background-color: #f8fafc !important;
+}
+
+.table td .badge-sks,
+.table td .badge:not(.badge-status),
+.col-sks {
+    background-color: transparent !important;
+    background: transparent !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    display: inline-block;
+}
+
+/* e-Semesta Paket Semester Accordion Styles */
+.urlShowingMatkul {
+    padding: 10px 15px;
+    margin-top: 10px;
+    background-color: #e3eff9;
+    color: #0c419a;
+    border-radius: 4px;
+    border: 1px solid #c9def0;
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+}
+
+.urlShowingMatkul:hover {
+    background-color: #d6e8f7;
+    border-color: #b5d3ee;
+}
+
+.urlShowingMatkul a {
+    color: #1a4980;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    width: 100%;
+    display: block;
+}
+
+.scroll_label {
+    color: #777;
+    font-size: 11px;
+    margin: 6px 0;
+    font-style: italic;
+}
+
+.petunjuk-area {
+    background: #fbfbfb;
+    border: 1px solid #e2e8f0;
+    padding: 15px 18px;
+    border-radius: 6px;
+    margin-top: 25px;
+}
+
+.footer-uin {
+    background: #1a1a1a;
+    color: #aaa;
+    padding: 20px 0;
+    font-size: 12px;
+    border-top: 3px solid #333333;
+    margin-top: 40px;
+}
+
+.nfr-pill {
+    display: none !important;
+}
+
+/* Responsive Scrollable Modal for Aturan Semester Antara */
+.sa-modal-dialog {
+    margin: 16px auto;
+    max-width: 640px;
+    width: calc(100% - 24px);
+}
+
+.sa-modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 32px);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #2d3136;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.sa-modal-header {
+    background: #1a1a1a;
+    color: #ffffff;
+    padding: 14px 18px;
+    border-bottom: 2px solid #343a40;
+    flex-shrink: 0;
+}
+
+.sa-modal-header .close {
+    color: #ffffff;
+    opacity: 0.85;
+    text-shadow: none;
+}
+
+.sa-modal-header .close:hover {
+    opacity: 1;
+}
+
+.sa-modal-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+    padding: 18px;
+    background: #ffffff;
+}
+
+.sa-rule-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #24292e;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+}
+
+.sa-rule-card:last-child {
+    margin-bottom: 0;
+}
+
+.sa-rule-title {
+    font-weight: 700;
+    font-size: 13px;
+    color: #1a202c;
+    margin-bottom: 4px;
+}
+
+.sa-rule-text {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #2d3748;
+    margin: 0;
+}
+
+.sa-modal-footer {
+    background: #f8f9fa;
+    border-top: 1px solid #e2e8f0;
+    padding: 12px 18px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 576px) {
+    .sa-modal-dialog {
+        margin: 10px auto;
+        width: calc(100% - 16px);
+    }
+
+    .sa-modal-content {
+        max-height: calc(100vh - 20px);
+    }
+
+    .sa-modal-header,
+    .sa-modal-body,
+    .sa-modal-footer {
+        padding: 12px 14px;
+    }
+}
+
+/* Override legacy eCampuz theme button/label contrast issues */
+.btn-default,
+.btn-default:visited {
+    color: #212529 !important;
+    background-color: #f4f6f8 !important;
+    border: 1px solid #cbd3da !important;
+}
+.btn-default:hover,
+.btn-default:focus,
+.btn-default:active {
+    color: #111827 !important;
+    background-color: #e2e6ea !important;
+    border-color: #adb5bd !important;
+}
+.btn-default.disabled,
+.btn-default[disabled],
+.btn-default[disabled]:hover,
+.btn-default[disabled]:focus {
+    color: #495057 !important;
+    background-color: #e9ecef !important;
+    border-color: #ced4da !important;
+    opacity: 0.9;
+}
+.btn-link,
+.btn-link:hover,
+.btn-link:focus {
+    color: #1d4ed8 !important;
+}
+.label-default {
+    background-color: #5c6770 !important;
+    color: #ffffff !important;
+}
+.label-warning {
+    background-color: #d97706 !important;
+    color: #ffffff !important;
+}
+.alert-warning {
+    background-color: #fff8e1 !important;
+    color: #7c5800 !important;
+    border-color: #fde68a !important;
+}
+.alert-danger,
+.alert-error {
+    background-color: #fef2f2 !important;
+    color: #1f2937 !important;
+    border: 1px solid #fca5a5 !important;
+    border-left: 4px solid #dc2626 !important;
+}
+.alert-danger .fa,
+.alert-error .fa {
+    color: #dc2626;
+}
+.alert-dismissible {
+    position: relative;
+    padding: 12px 42px 12px 16px !important;
+    line-height: 1.5;
+}
+.alert-dismissible .close {
+    position: absolute !important;
+    top: 50% !important;
+    right: 12px !important;
+    transform: translateY(-50%);
+    float: none !important;
+    margin: 0 !important;
+    padding: 4px 6px !important;
+    line-height: 1 !important;
+    font-size: 20px !important;
+    color: #374151 !important;
+    opacity: 0.75;
+    text-shadow: none;
+    background: transparent !important;
+}
+.alert-dismissible .close:hover,
+.alert-dismissible .close:focus {
+    opacity: 1;
+    color: #111827 !important;
+}
+
+/* Kotak peringatan periode tutup (sesuai referensi Portal Akademik) */
+.sa-closed-warning-box {
+    background-color: #fffcf2;
+    border: 1px solid #f0dfb5;
+    border-radius: 4px;
+    padding: 28px 20px;
+    margin: 16px 0 22px 0;
+    text-align: center;
+}
+.sa-closed-warning-icon {
+    font-size: 38px;
+    color: #c2881d;
+    line-height: 1;
+    margin-bottom: 10px;
+}
+.sa-closed-warning-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #b47b19;
+    letter-spacing: 0.4px;
+    margin-bottom: 6px;
+}
+.sa-closed-warning-text {
+    font-size: 13.5px;
+    color: #c48c28;
+}
+
+/* Badge nilai & kartu statistik penilaian pasca-SA */
+.grade-pill {
+    display: inline-block;
+    min-width: 38px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 13px;
+    text-align: center;
+}
+.grade-pill.grade-a {
+    background-color: #0aa699;
+    color: #ffffff;
+}
+.grade-pill.grade-b {
+    background-color: #2563eb;
+    color: #ffffff;
+}
+.grade-pill.grade-c {
+    background-color: #d97706;
+    color: #ffffff;
+}
+.grade-pill.grade-fail {
+    background-color: #dc2626;
+    color: #ffffff;
+}
+.grade-pill.grade-none {
+    background-color: #edf2f7;
+    color: #718096;
+}
+
+.grade-scale-chip {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #1f2937;
+}
+.grade-scale-chip.chip-pass {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #065f46;
+}
+.grade-scale-chip.chip-fail {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.stat-mini-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #334155;
+    border-radius: 4px;
+    padding: 10px 14px;
+}
+.stat-mini-card.stat-mini-success {
+    border-left-color: #0aa699;
+    background: #f0fdfa;
+}
+.stat-mini-card.stat-mini-danger {
+    border-left-color: #dc2626;
+    background: #fef2f2;
+}
+.stat-mini-card.stat-mini-warning {
+    border-left-color: #d97706;
+    background: #fffbeb;
+}
+.stat-mini-label {
+    font-size: 11.5px;
+    color: #475569;
+    font-weight: 600;
+}
+.stat-mini-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+

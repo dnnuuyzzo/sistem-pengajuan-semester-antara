@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Pemantauan Tagihan VA &amp; Rekonsiliasi - Bagian Keuangan{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="#">Bagian Keuangan</a></li>
+<li class="active">Pemantauan Tagihan VA &amp; Rekonsiliasi</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <div class="clearfix" style="margin-bottom:15px; display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:6px;">
+                <form action="/keuangan/sync_va" method="POST" style="margin:0;">
+                    <button type="submit" class="btn btn-primary btn-sm" style="font-weight:700;">
+                        <i class="fa fa-refresh"></i> Terbitkan VA Kelas Dibuka
+                    </button>
+                </form>
+                <form action="/keuangan/check_expired" method="POST" style="margin:0;">
+                    <button type="submit" class="btn btn-warning btn-sm" style="font-weight:700;">
+                        <i class="fa fa-hourglass-end"></i> Cek Tagihan Expired
+                    </button>
+                </form>
+            </div>
+
+            <div class="table-responsive" style="margin-top:15px;">
+                <table class="table table-bordered table-hover" style="font-size:12px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
+                        <tr>
+                            <th class="text-center" style="width:35px;">No</th>
+                            <th style="width:95px;">NIM</th>
+                            <th>Nama Mahasiswa</th>
+                            <th>Jurusan</th>
+                            <th>Fakultas</th>
+                            <th class="text-center" style="width:70px;">Jenjang Pendidikan</th>
+                            <th class="text-center" style="width:45px;">SKS</th>
+                            <th>Nomor VA Bank</th>
+                            <th>Bank Mitra</th>
+                            <th>Nominal Tagihan</th>
+                            <th class="text-center" style="width:95px;">Status Bayar</th>
+                            <th>Batas Waktu Pembayaran</th>
+                            <th class="text-center" style="width:140px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if not invoices %}
+                        <tr>
+                            <td colspan="13" class="text-center text-muted" style="padding:25px;">
+                                Belum ada tagihan Virtual Account.
+                            </td>
+                        </tr>
+                        {% endif %}
+
+                        {% for inv in invoices %}
+                        <tr>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td><strong>{{ inv.nim_nip }}</strong></td>
+                            <td><b>{{ inv.student_name }}</b></td>
+                            <td>{{ inv.prodi }}</td>
+                            <td>{{ inv.faculty }}</td>
+                            <td class="text-center">{{ inv.jenjang }}</td>
+                            <td class="text-center"><b>{{ inv.total_sks }}</b></td>
+                            <td>
+                                <span style="font-family:monospace; font-weight:bold; color:#212529; background:#e9ecef; padding:2px 6px; border-radius:3px;">
+                                    {{ inv.va_number }}
+                                </span>
+                            </td>
+                            <td>{{ inv.bank_name }}</td>
+                            <td style="font-weight:bold; color:#212529; white-space:nowrap;">
+                                Rp{{ "{:,}".format(inv.amount).replace(',', '.') }}
+                            </td>
+                            <td class="text-center">
+                                {% if inv.status == 'Lunas' %}
+                                    <span class="label label-success">Lunas</span>
+                                {% elif inv.status == 'Expired' %}
+                                    <span class="label label-danger">Expired</span>
+                                {% else %}
+                                    <span class="label label-warning">Belum Lunas</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if inv.status == 'Lunas' %}
+                                    <small class="text-success">{{ inv.paid_at }}</small>
+                                {% else %}
+                                    <small class="text-muted">{{ inv.expires_at or (payment_end ~ ' 23:59:59') }}</small>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if inv.status == 'Belum Lunas' %}
+                                    <div style="display:inline-flex; gap:4px;">
+                                        <button type="button" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#reconcileModal{{ inv.id }}">
+                                            <i class="fa fa-check"></i> Lunas
+                                        </button>
+                                        <form action="/keuangan/expire/{{ inv.id }}" method="POST" style="margin:0;" onsubmit="return confirm('Tandai tagihan {{ inv.va_number }} sebagai Expired?')">
+                                            <button type="submit" class="btn btn-xs btn-danger">
+                                                Expired
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <div class="modal fade text-left" id="reconcileModal{{ inv.id }}" tabindex="-1" role="dialog">
+                                        <div class="modal-dialog" role="document">
+                                            <div class="modal-content">
+                                                <form action="/keuangan/rekonsiliasi/{{ inv.id }}" method="POST">
+                                                    <div class="modal-header" style="background:#2d3136; color:#fff;">
+                                                        <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
+                                                        <h4 class="modal-title">Rekonsiliasi Pembayaran VA</h4>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <p><b>{{ inv.student_name }}</b> ({{ inv.nim_nip }}) &bull; <b>{{ inv.va_number }}</b></p>
+                                                        <div class="form-group">
+                                                            <label>Nomor Referensi Bank:</label>
+                                                            <input type="text" name="ref_no" class="form-control" required placeholder="MANDIRI-MUT-20260728-98213">
+                                                        </div>
+                                                        <div class="form-group" style="margin-bottom:0;">
+                                                            <label>Catatan:</label>
+                                                            <input type="text" name="notes" class="form-control" placeholder="Validasi mutasi {{ inv.bank_name }}">
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                                                        <button type="submit" class="btn btn-primary">Simpan Lunas</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% elif inv.status == 'Lunas' %}
+                                    <span class="text-muted">-</span>
+                                {% else %}
+                                    <span class="text-danger" style="font-size:11px;">Expired</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

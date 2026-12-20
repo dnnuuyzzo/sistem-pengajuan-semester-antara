@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Jadwal &amp; Ruang Kuliah - Program Studi{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="#">Program Studi</a></li>
+<li class="active">Jadwal &amp; Ruang Kuliah</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <h4 class="page-header">Jadwal &amp; Ruang Kuliah</h4>
+
+            <div class="table-responsive" style="margin-top:15px;">
+                <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
+                        <tr>
+                            <th class="text-center" style="width:40px;">No</th>
+                            <th style="width:110px;">Kode Mata Kuliah</th>
+                            <th>Nama Mata Kuliah</th>
+                            <th class="text-center" style="width:50px;">SKS</th>
+                            <th>Waktu</th>
+                            <th>Tempat</th>
+                            <th>Dosen Pengampu</th>
+                            <th class="text-center" style="width:90px;">Edit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in courses %}
+                        <tr>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td><strong>{{ c.code }}</strong></td>
+                            <td><b>{{ c.name }}</b></td>
+                            <td class="text-center"><b>{{ c.sks }}</b></td>
+                            <td>{{ c.schedule_day }}, {{ c.schedule_time }}</td>
+                            <td>{{ c.room }}</td>
+                            <td>{{ c.lecturer_name or '-' }}</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#scheduleModal{{ c.id }}">
+                                    <i class="fa fa-pencil"></i> Edit
+                                </button>
+
+                                <div class="modal fade text-left" id="scheduleModal{{ c.id }}" tabindex="-1" role="dialog">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <form action="/prodi/jadwal/update/{{ c.id }}" method="POST">
+                                                <div class="modal-header" style="background:#2d3136; color:#fff;">
+                                                    <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
+                                                    <h4 class="modal-title" style="font-weight:700;">{{ c.name }}</h4>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div class="row">
+                                                        <div class="col-md-5">
+                                                            <div class="form-group">
+                                                                <label>Hari:</label>
+                                                                <select name="schedule_day" class="form-control" required>
+                                                                    <option {% if c.schedule_day == 'Senin' %}selected{% endif %}>Senin</option>
+                                                                    <option {% if c.schedule_day == 'Selasa' %}selected{% endif %}>Selasa</option>
+                                                                    <option {% if c.schedule_day == 'Rabu' %}selected{% endif %}>Rabu</option>
+                                                                    <option {% if c.schedule_day == 'Kamis' %}selected{% endif %}>Kamis</option>
+                                                                    <option {% if c.schedule_day == 'Jumat' %}selected{% endif %}>Jumat</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-7">
+                                                            <div class="form-group">
+                                                                <label>Waktu:</label>
+                                                                <input type="text" name="schedule_time" class="form-control" value="{{ c.schedule_time }}" required placeholder="08.00 - 10.30 WIB">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="form-group" style="margin-bottom:0;">
+                                                        <label>Tempat / Ruang:</label>
+                                                        <input type="text" name="room" class="form-control" value="{{ c.room }}" required placeholder="Lab RPL FST Lt. 3">
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Simpan</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

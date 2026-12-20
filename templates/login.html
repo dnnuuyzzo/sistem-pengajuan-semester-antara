@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>Login - Portal Akademik Semester Antara UIN Jakarta</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}" type="text/css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <style>
+        body {
+            background: linear-gradient(180deg, #f3f5f8 0%, #e9edf2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .login-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 36px 16px;
+        }
+        .login-container {
+            width: 100%;
+            max-width: 440px;
+        }
+        .login-card {
+            background: #ffffff;
+            border-radius: 10px;
+            border: 1px solid #d9e0e7;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.10);
+            overflow: hidden;
+        }
+        .login-card-header {
+            background: #1a1a1a;
+            color: #ffffff;
+            padding: 22px 26px;
+            border-bottom: 3px solid #343a40;
+            display: flex;
+            align-items: center;
+        }
+        .login-card-header img {
+            width: 52px;
+            margin-right: 14px;
+        }
+        .login-card-body {
+            padding: 28px 26px 26px;
+        }
+        .login-card-body .form-control {
+            height: 40px;
+            font-size: 13.5px;
+        }
+        .login-card-body .input-group-addon {
+            background: #f8fafc;
+            color: #475569;
+            min-width: 40px;
+        }
+        .btn-login-submit {
+            font-weight: 700;
+            font-size: 14px;
+            padding: 11px 16px;
+            background: #24292e;
+            border-color: #1a1a1a;
+            border-radius: 4px;
+            letter-spacing: 0.2px;
+        }
+        .btn-login-submit:hover,
+        .btn-login-submit:focus {
+            background: #111417;
+            border-color: #000;
+        }
+        .toggle-pw-btn {
+            cursor: pointer;
+            background: #f8fafc;
+            color: #64748b;
+            border-left: 0;
+        }
+        .toggle-pw-btn:hover {
+            color: #1e293b;
+        }
+        .login-meta-note {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #eef2f6;
+            font-size: 11.5px;
+            color: #64748b;
+            text-align: center;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-wrapper">
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-card-header">
+                <img src="{{ url_for('static', filename='img/logo_client.png') }}" alt="Logo UIN Jakarta">
+                <div>
+                    <div style="font-size:15.5px; font-weight:700; letter-spacing:0.3px;">PORTAL AKADEMIK e-SEMESTA</div>
+                </div>
+            </div>
+
+            <div class="login-card-body">
+                <h4 style="margin-top:0; margin-bottom:20px; font-weight:700; color:#1a1a1a;">
+                    <i class="fa fa-lock"></i> Masuk ke Sistem
+                </h4>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible" role="alert" style="font-size:12px; padding:10px 12px;">
+                                <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    {% if next_url %}
+                        <input type="hidden" name="next" value="{{ next_url }}">
+                    {% endif %}
+
+                    <div class="form-group">
+                        <label for="nim_nip" style="font-size:12.5px; font-weight:600; color:#334155;">NIM / NIP / Username</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="fa fa-id-card-o"></i></span>
+                            <input type="text" id="nim_nip" name="nim_nip" class="form-control"
+                                   value="{{ last_nim }}" required autofocus
+                                   placeholder="Masukkan NIM (Mahasiswa), NIP, atau Username">
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:22px;">
+                        <label for="password" style="font-size:12.5px; font-weight:600; color:#334155;">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="fa fa-key"></i></span>
+                            <input type="password" id="password" name="password" class="form-control"
+                                   required placeholder="Masukkan password">
+                            <span class="input-group-addon toggle-pw-btn" id="togglePassword" title="Tampilkan / Sembunyikan Password">
+                                <i class="fa fa-eye" id="togglePasswordIcon"></i>
+                            </span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block btn-login-submit">
+                        <i class="fa fa-sign-in"></i> Masuk Sekarang
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="footer-uin text-center" style="margin-top:0;">
+    <div class="container">
+        <p style="margin:0; font-weight:600;">Sistem Pengajuan Semester Antara Terpusat &mdash; UIN Syarif Hidayatullah Jakarta</p>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/jquery-2.2.3.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bootstrap.min.js') }}"></script>
+<script>
+(function() {
+    var btn = document.getElementById('togglePassword');
+    var input = document.getElementById('password');
+    var icon = document.getElementById('togglePasswordIcon');
+    if (btn && input && icon) {
+        btn.addEventListener('click', function() {
+            var isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            icon.className = isHidden ? 'fa fa-eye-slash' : 'fa fa-eye';
+        });
+    }
+})();
+</script>
+</body>
+</html>

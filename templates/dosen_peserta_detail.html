@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Daftar Mahasiswa {{ course.code }} - Dosen Pengampu{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="/dosen">Dosen Pengampu</a></li>
+<li><a href="/dosen/peserta">Jadwal Mengajar Definitif</a></li>
+<li class="active">{{ course.code }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <div class="page-header clearfix" style="margin-top:0;">
+                <div style="display:inline-block;">
+                    <h4 style="margin:0;">Daftar Mahasiswa &mdash; {{ course.code }} {{ course.name }}</h4>
+                    <small class="text-muted">{{ course.schedule_day }}, {{ course.schedule_time }} &bull; {{ course.room }}</small>
+                </div>
+                <a href="/dosen/peserta" class="btn btn-xs btn-default pull-right" style="font-weight:600;">
+                    <i class="fa fa-arrow-left"></i> Kembali ke Jadwal Mengajar
+                </a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
+                        <tr>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th style="width: 115px;">NIM</th>
+                            <th>Nama Mahasiswa</th>
+                            <th>Program Studi</th>
+                            <th class="text-center" style="width: 75px;">Semester</th>
+                            <th>Jenis Pengambilan</th>
+                            <th class="text-center" style="width: 110px;">Status Bayar</th>
+                            <th class="text-center" style="width: 140px;">Nilai &amp; Kelulusan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if not students %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted" style="padding:25px;">
+                                Belum ada mahasiswa terdaftar pada mata kuliah ini.
+                            </td>
+                        </tr>
+                        {% endif %}
+
+                        {% for r in students %}
+                        <tr>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td><code>{{ r.nim_nip }}</code></td>
+                            <td><b>{{ r.student_name }}</b></td>
+                            <td>{{ r.prodi }}</td>
+                            <td class="text-center">{{ r.semester }}</td>
+                            <td>{{ r.jenis_pengambilan }}</td>
+                            <td class="text-center">
+                                <span class="label label-success">Lunas</span><br>
+                                <small class="text-muted">{{ r.bank_name }}</small>
+                            </td>
+                            <td class="text-center">
+                                {% if r.final_grade %}
+                                    <b>{{ r.final_grade }}</b>
+                                    <small>({{ "%.0f"|format(r.numeric_score) if r.numeric_score is not none else '-' }})</small><br>
+                                    <span class="label {% if r.pass_status == 'Lulus' %}label-success{% else %}label-danger{% endif %}" style="font-size:10px;">{{ r.pass_status }}</span>
+                                {% else %}
+                                    <a href="/dosen/penilaian?course={{ r.course_code }}" class="btn btn-xs btn-default">
+                                        <i class="fa fa-pencil"></i> Input Nilai
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

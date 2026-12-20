@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>{% block title %}Portal Akademik - Sistem Pengajuan Semester Antara{% endblock %}</title>
+
+    <!-- Portal Akademik Stylesheets & Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/gsFontsEmbed.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dropdown-menu.css') }}" type="text/css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}" type="text/css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/gsStyle_main_eCampuz_v2.0.css') }}" type="text/css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/gsStyle_content_eCampuz_v2.0.css') }}" type="text/css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ionicons.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dataTables.bootstrap.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body id="common">
+
+<!-- TOPBAR -->
+<div class="topbar clearfix">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-7 col-sm-6">
+                <a href="/" style="text-decoration:none; display:flex; align-items:center;">
+                    <img src="{{ url_for('static', filename='img/logo_client.png') }}" width="52" alt="UIN Jakarta Logo">
+                    <div style="margin-left: 10px; line-height: 1.2;">
+                        <h1 style="margin:0 0 2px 0; line-height:1.15; font-size:18px; color:#fff; font-weight:700;">UNIVERSITAS ISLAM NEGERI SYARIF HIDAYATULLAH</h1>
+                        <div class="univ-sub" style="margin-top:0; line-height:1.2;">
+                            Portal Akademik e-Semesta
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-5 col-sm-6 text-right">
+                {% if current_user %}
+                <div class="dropdown" style="display:inline-block;">
+                    <div class="header-user-badge dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" title="Menu akun dan keluar">
+                        {% if current_user.avatar %}
+                            <img src="{{ url_for('profile.avatar_image', user_id=current_user.id, v=avatar_version(current_user.avatar)) }}" alt="User Avatar">
+                        {% else %}
+                            <span class="avatar-placeholder avatar-placeholder-sm" aria-label="Foto profil kosong">
+                                <i class="fa fa-user"></i>
+                            </span>
+                        {% endif %}
+                        <div style="text-align:left; line-height:1.2;">
+                            <div style="font-weight:700; font-size:12px;">
+                                {{ current_user.name }} <i class="fa fa-caret-down" style="font-size:11px; margin-left:3px; opacity:0.8;"></i>
+                            </div>
+                            <div style="font-size:11px; opacity:0.9;">
+                                {{ current_user.nim_nip }}
+                                <span class="role-pill">{{ current_role_label }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <ul class="dropdown-menu dropdown-menu-right" style="min-width: 280px; padding: 0; border-radius: 0; box-shadow: 0 8px 24px rgba(0,0,0,0.3); border: 1px solid #333; background: #fff; text-align: left; z-index: 1200; overflow: hidden; margin-top: 4px;">
+                        <li style="background: #24292e; color: #fff; padding: 12px 16px; border-bottom: 2px solid #343a40;">
+                            <div style="display:flex; align-items:center;">
+                                {% if current_user.avatar %}
+                                    <img src="{{ url_for('profile.avatar_image', user_id=current_user.id, v=avatar_version(current_user.avatar)) }}" alt="User Avatar" style="width:42px; height:42px; border-radius:50%; border:2px solid #fff; margin-right:12px; object-fit:cover;">
+                                {% else %}
+                                    <span class="avatar-placeholder avatar-placeholder-md" aria-label="Foto profil kosong">
+                                        <i class="fa fa-user"></i>
+                                    </span>
+                                {% endif %}
+                                <div>
+                                    <div style="font-weight:700; font-size:13px; color:#fff;">{{ current_user.name }}</div>
+                                    <div style="font-size:11px; color:#bbb;">{{ current_user.nim_nip }}</div>
+                                    <div style="font-size:11px; color:#ddd; margin-top:2px;">{{ current_user.prodi }}</div>
+                                </div>
+                            </div>
+                        </li>
+
+                        <li>
+                            <a href="{{ url_for('profile.index') }}" style="padding:9px 16px; font-weight:600; color:#212529; border-bottom:1px solid #eee;">
+                                <i class="fa fa-user-circle text-primary" style="width:20px;"></i> Profil &amp; Foto Akun
+                            </a>
+                        </li>
+
+                        {% if current_role in ['mahasiswa', 'superadmin'] %}
+                            {% if reg_status == 'Buka' or current_role == 'superadmin' %}
+                            <li><a href="/krs" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-pencil-square-o text-muted" style="width:20px;"></i> Pengisian KRS</a></li>
+                            <li><a href="/usulan" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-lightbulb-o text-muted" style="width:20px;"></i> Usulan Mata Kuliah</a></li>
+                            {% endif %}
+                            <li><a href="/katalog" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-book text-muted" style="width:20px;"></i> Katalog Mata Kuliah</a></li>
+                            <li><a href="/hasil_penilaian" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-graduation-cap text-muted" style="width:20px;"></i> Hasil Penilaian</a></li>
+                            <li><a href="/tagihan" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-credit-card text-muted" style="width:20px;"></i> Tagihan VA</a></li>
+                            <li><a href="/cetak_krs" target="_blank" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-print text-muted" style="width:20px;"></i> Cetak Kartu Rencana Studi</a></li>
+                        {% endif %}
+
+                        {% if current_role in ['dpa', 'superadmin'] %}
+                            <li><a href="/dpa" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-check-square-o text-muted" style="width:20px;"></i> Verifikasi KRS Mahasiswa</a></li>
+                        {% endif %}
+
+                        {% if current_role in ['dosen', 'superadmin'] %}
+                            <li><a href="/dosen" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-user-md text-muted" style="width:20px;"></i> Penugasan Mengajar</a></li>
+                            <li><a href="/dosen/peserta" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-users text-muted" style="width:20px;"></i> Jadwal Mengajar &amp; Peserta</a></li>
+                            <li><a href="/dosen/penilaian" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-pencil text-muted" style="width:20px;"></i> Lembar Penilaian</a></li>
+                        {% endif %}
+
+                        {% if current_role in ['prodi', 'superadmin'] %}
+                            <li><a href="/prodi/pengumuman" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-bullhorn text-muted" style="width:20px;"></i> Pengumuman</a></li>
+                            <li><a href="/prodi/periode" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-clock-o text-muted" style="width:20px;"></i> Pengaturan Periode</a></li>
+                            <li><a href="/prodi/usulan" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-inbox text-muted" style="width:20px;"></i> Usulan Mata Kuliah</a></li>
+                            <li><a href="/prodi/katalog" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-list-alt text-muted" style="width:20px;"></i> Katalog Mata Kuliah</a></li>
+                            <li><a href="/prodi/jadwal_ruang" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-building-o text-muted" style="width:20px;"></i> Jadwal &amp; Ruang Kuliah</a></li>
+                            <li><a href="/prodi/monitoring" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-bar-chart text-muted" style="width:20px;"></i> Evaluasi Kuota &amp; Status</a></li>
+                            <li><a href="/prodi/rekap" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-file-excel-o text-muted" style="width:20px;"></i> Rekap Peserta</a></li>
+                        {% endif %}
+
+                        {% if current_role in ['keuangan', 'superadmin'] %}
+                            <li><a href="/keuangan/pembayaran" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-exchange text-muted" style="width:20px;"></i> Tagihan VA &amp; Pembayaran</a></li>
+                            <li><a href="/keuangan/tarif" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-calculator text-muted" style="width:20px;"></i> Tarif Biaya per SKS</a></li>
+                        {% endif %}
+
+                        {% if current_role == 'superadmin' %}
+                            <li><a href="/master/mahasiswa" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-users text-muted" style="width:20px;"></i> Master Mahasiswa</a></li>
+                            <li><a href="/master/dosen" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-id-badge text-muted" style="width:20px;"></i> Master Dosen</a></li>
+                            <li><a href="/master/prodi" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-university text-muted" style="width:20px;"></i> Master Program Studi</a></li>
+                            <li><a href="/admin/users" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-shield text-muted" style="width:20px;"></i> Manajemen Pengguna</a></li>
+                        {% endif %}
+
+                        <li class="divider" style="margin:4px 0;"></li>
+                        <li>
+                            <a href="{{ url_for('auth.logout') }}" style="padding:10px 16px; color:#c53030; font-weight:700;">
+                                <i class="fa fa-sign-out" style="width:20px;"></i> Keluar (Logout)
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MAIN NAVIGATION (ROLE-BASED ACCESS CONTROL) -->
+<div class="nav-main-bar">
+    <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <ul class="nav-menu">
+                <li class="{% if active_tab == 'home' %}active{% endif %}">
+                    <a href="/"><i class="fa fa-home"></i> Beranda</a>
+                </li>
+
+                <!-- MAHASISWA -->
+                {% if current_role in ['mahasiswa', 'superadmin'] %}
+                <li class="{% if active_tab in ['katalog', 'usulan', 'krs', 'tagihan', 'cetak_krs', 'hasil_penilaian'] %}active{% endif %}">
+                    <a href="#"><i class="fa fa-graduation-cap"></i> Mahasiswa <i class="fa fa-angle-down"></i></a>
+                    <ul class="submenu">
+                        <li><a href="/katalog"><i class="fa fa-book"></i> Katalog Mata Kuliah</a></li>
+                        {% if reg_status == 'Buka' or current_role == 'superadmin' %}
+                        <li><a href="/usulan"><i class="fa fa-lightbulb-o"></i> Usulan Mata Kuliah</a></li>
+                        <li><a href="/krs"><i class="fa fa-pencil-square-o"></i> Pengisian KRS</a></li>
+                        {% endif %}
+                        <li><a href="/hasil_penilaian"><i class="fa fa-trophy"></i> Hasil Penilaian</a></li>
+                        <li><a href="/tagihan"><i class="fa fa-credit-card"></i> Tagihan VA</a></li>
+                        <li><a href="/cetak_krs"><i class="fa fa-print"></i> Cetak Kartu Rencana Studi</a></li>
+                    </ul>
+                </li>
+                {% endif %}
+
+                <!-- DOSEN PEMBIMBING AKADEMIK -->
+                {% if current_role in ['dpa', 'superadmin'] %}
+                <li class="{% if active_tab in ['dpa'] %}active{% endif %}">
+                    <a href="/dpa"><i class="fa fa-check-square-o"></i> Dosen Pembimbing Akademik</a>
+                </li>
+                {% endif %}
+
+                <!-- DOSEN PENGAMPU -->
+                {% if current_role in ['dosen', 'superadmin'] %}
+                <li class="{% if active_tab in ['dosen', 'dosen_peserta', 'dosen_penilaian'] %}active{% endif %}">
+                    <a href="#"><i class="fa fa-user-md"></i> Dosen Pengampu <i class="fa fa-angle-down"></i></a>
+                    <ul class="submenu">
+                        <li><a href="/dosen"><i class="fa fa-check-circle-o"></i> Penugasan Mengajar</a></li>
+                        <li><a href="/dosen/peserta"><i class="fa fa-users"></i> Jadwal Mengajar &amp; Peserta</a></li>
+                        <li><a href="/dosen/penilaian"><i class="fa fa-pencil"></i> Lembar Penilaian</a></li>
+                    </ul>
+                </li>
+                {% endif %}
+
+                <!-- PROGRAM STUDI / ADMIN PRODI -->
+                {% if current_role in ['prodi', 'superadmin'] %}
+                <li class="{% if active_tab in ['prodi_pengumuman', 'prodi_periode', 'prodi_usulan', 'prodi_katalog', 'prodi_jadwal', 'prodi_monitoring', 'prodi_rekap'] %}active{% endif %}">
+                    <a href="#"><i class="fa fa-sitemap"></i> Program Studi <i class="fa fa-angle-down"></i></a>
+                    <ul class="submenu">
+                        <li><a href="/prodi/pengumuman"><i class="fa fa-bullhorn"></i> Pengumuman</a></li>
+                        <li><a href="/prodi/periode"><i class="fa fa-clock-o"></i> Pengaturan Periode</a></li>
+                        <li><a href="/prodi/usulan"><i class="fa fa-inbox"></i> Usulan Mata Kuliah</a></li>
+                        <li><a href="/prodi/katalog"><i class="fa fa-list-alt"></i> Katalog Mata Kuliah</a></li>
+                        <li><a href="/prodi/jadwal_ruang"><i class="fa fa-building-o"></i> Jadwal &amp; Ruang Kuliah</a></li>
+                        <li><a href="/prodi/monitoring"><i class="fa fa-bar-chart"></i> Evaluasi Kuota &amp; Status</a></li>
+                        <li><a href="/prodi/rekap"><i class="fa fa-file-excel-o"></i> Rekap Peserta</a></li>
+                    </ul>
+                </li>
+                {% endif %}
+
+                <!-- BAGIAN KEUANGAN -->
+                {% if current_role in ['keuangan', 'superadmin'] %}
+                <li class="{% if active_tab in ['keuangan_tarif', 'keuangan_pembayaran'] %}active{% endif %}">
+                    <a href="#"><i class="fa fa-money"></i> Bagian Keuangan <i class="fa fa-angle-down"></i></a>
+                    <ul class="submenu">
+                        <li><a href="/keuangan/pembayaran"><i class="fa fa-exchange"></i> Tagihan VA &amp; Pembayaran</a></li>
+                        <li><a href="/keuangan/tarif"><i class="fa fa-calculator"></i> Tarif Biaya per SKS</a></li>
+                    </ul>
+                </li>
+                {% endif %}
+
+                <!-- SUPER ADMIN: MASTER & MANAJEMEN PENGGUNA -->
+                {% if current_role == 'superadmin' %}
+                <li class="{% if active_tab in ['admin_users', 'master_mahasiswa', 'master_dosen', 'master_prodi'] %}active{% endif %}">
+                    <a href="#"><i class="fa fa-shield"></i> Super Admin <i class="fa fa-angle-down"></i></a>
+                    <ul class="submenu">
+                        <li><a href="/admin/users"><i class="fa fa-users"></i> Manajemen Pengguna</a></li>
+                        <li><a href="/master/mahasiswa"><i class="fa fa-graduation-cap"></i> Master Mahasiswa</a></li>
+                        <li><a href="/master/dosen"><i class="fa fa-id-badge"></i> Master Dosen</a></li>
+                        <li><a href="/master/prodi"><i class="fa fa-university"></i> Master Program Studi</a></li>
+                    </ul>
+                </li>
+                {% endif %}
+
+                <li style="margin-left:auto;">
+                    <a href="{{ url_for('auth.logout') }}" style="color:#feb2b2;"><i class="fa fa-sign-out"></i> Logout</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- CONTENT WRAPPER -->
+<div id="k-body" style="padding-top: 15px;">
+    <div class="container">
+        <!-- BREADCRUMBS -->
+        <div class="row">
+            <div class="k-breadcrumbs col-lg-12">
+                <ol class="breadcrumb">
+                    <li><a href="/">Home</a></li>
+                    {% block breadcrumb %}{% endblock %}
+                </ol>
+            </div>
+        </div>
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="row">
+                    <div class="col-lg-12">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible" role="alert">
+                                <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                                {% if category == 'success' %}
+                                    <i class="fa fa-check-circle"></i>
+                                {% elif category in ['error', 'danger'] %}
+                                    <i class="fa fa-exclamation-triangle"></i>
+                                {% else %}
+                                    <i class="fa fa-info-circle"></i>
+                                {% endif %}
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if current_role == 'mahasiswa' and student_krs_notice and student_krs_notice.status == 'Disetujui DPA' and active_tab not in ['krs', 'tagihan'] %}
+        <div id="dpaApprovedNotice" class="alert alert-success" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 15px; margin-bottom:15px;">
+            <span>
+                <i class="fa fa-check-circle"></i>
+                <strong>KRS Disetujui DPA.</strong>
+                {% if student_krs_notice.has_invoice %}
+                    Lanjut ke pembayaran tagihan VA.
+                {% else %}
+                    Lanjut ke tahap berikutnya: menunggu penetapan kelas &amp; tagihan VA.
+                {% endif %}
+            </span>
+            <a href="/tagihan" class="btn btn-xs btn-primary" style="font-weight:600;">
+                Lanjut ke Tagihan VA &rarr;
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- MAIN BODY CONTENT -->
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer-uin text-center">
+    <div class="container">
+        <p style="margin:0; font-weight:600;">Sistem Pengajuan Semester Antara Terpusat &mdash; UIN Syarif Hidayatullah Jakarta</p>
+    </div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="{{ url_for('static', filename='js/jquery-2.2.3.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bootstrap.min.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Informasi Matakuliah Ditawarkan - Semester Antara UIN Syarif Hidayatullah{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="#">Academics</a></li>
+<li class="active">Informasi Matakuliah Ditawarkan</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            {% if current_role == 'mahasiswa' and reg_status != 'Buka' %}
+            <div class="sa-closed-warning-box" role="alert">
+                <div class="sa-closed-warning-icon">
+                    <i class="fa fa-exclamation-triangle"></i>
+                </div>
+                <div class="sa-closed-warning-title">PERINGATAN</div>
+                <div class="sa-closed-warning-text">Bukan Periode Mengisi KRS Semester Antara.</div>
+            </div>
+            {% endif %}
+            {% set catalog_action = '/katalog' %}
+            {% include 'partials/_katalog_section.html' %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% include 'partials/_katalog_script.html' %}
+{% endblock %}

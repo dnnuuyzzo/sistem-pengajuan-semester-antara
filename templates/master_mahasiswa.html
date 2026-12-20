@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+{% block title %}Data Master Mahasiswa &amp; Riwayat Nilai - Super Admin{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="#">Super Admin</a></li>
+<li class="active">Master Mahasiswa &amp; Riwayat Nilai</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <div class="page-header clearfix" style="margin-top:0;">
+                <h4 style="margin:0; display:inline-block;">Master Mahasiswa</h4>
+                <button type="button" class="btn btn-primary btn-sm pull-right" data-toggle="modal" data-target="#addStudentModal" style="font-weight:700;">
+                    <i class="fa fa-user-plus"></i> Tambah Mahasiswa
+                </button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" style="font-size:12px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
+                        <tr>
+                            <th class="text-center" style="width:35px;">No</th>
+                            <th class="text-center" style="width:50px;">Foto</th>
+                            <th style="width:100px;">NIM</th>
+                            <th>Nama</th>
+                            <th>Email</th>
+                            <th>Program Studi</th>
+                            <th class="text-center" style="width:65px;">Semester</th>
+                            <th class="text-center" style="width:55px;">IPK</th>
+                            <th>Dosen Pembimbing Akademik</th>
+                            <th class="text-center" style="width:110px;">Status Sanksi</th>
+                            <th class="text-center" style="width:165px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in students %}
+                        {% set s_grades = grades_by_student.get(s.id, []) %}
+                        <tr>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td class="text-center">
+                                {% if s.avatar %}
+                                    <img src="{{ url_for('profile.avatar_image', user_id=s.id, v=avatar_version(s.avatar)) }}" alt="Foto {{ s.name }}" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:1px solid #cbd5e1;">
+                                {% else %}
+                                    <span class="avatar-placeholder avatar-placeholder-xs"><i class="fa fa-user"></i></span>
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ s.nim_nip }}</strong></td>
+                            <td><b>{{ s.name }}</b></td>
+                            <td>{{ s.email or '-' }}</td>
+                            <td>{{ s.prodi }}</td>
+                            <td class="text-center">{{ s.semester }}</td>
+                            <td class="text-center"><b>{{ "%.2f"|format(s.ipk or 0) }}</b></td>
+                            <td>{{ s.dpa_name or '-' }}</td>
+                            <td class="text-center">
+                                {% if (s.status_sanksi or 'Aktif Bebas Sanksi') == 'Aktif Bebas Sanksi' %}
+                                    <span class="label label-success" style="font-size:10px;">Bebas Sanksi</span>
+                                {% else %}
+                                    <span class="label label-danger" style="font-size:10px;">{{ s.status_sanksi }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div style="display:inline-flex; gap:4px; align-items:center;">
+                                    <button type="button" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#editStudentModal{{ s.id }}">
+                                        <i class="fa fa-pencil"></i> Edit
+                                    </button>
+                                    <button type="button" class="btn btn-xs btn-info" data-toggle="modal" data-target="#gradesModal{{ s.id }}">
+                                        <i class="fa fa-graduation-cap"></i> Nilai ({{ s_grades|length }})
+                                    </button>
+                                    <form action="/master/mahasiswa/delete/{{ s.id }}" method="POST" style="margin:0;">
+                                        <button type="submit" class="btn btn-xs btn-danger" onclick="return confirm('Hapus mahasiswa {{ s.name }}?')">
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <!-- EDIT MODAL -->
+                                <div class="modal fade text-left" id="editStudentModal{{ s.id }}" tabindex="-1" role="dialog">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <form action="/master/mahasiswa/edit/{{ s.id }}" method="POST" enctype="multipart/form-data">
+                                                <div class="modal-header" style="background:#2d3136; color:#fff;">
+                                                    <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
+                                                    <h4 class="modal-title"><i class="fa fa-pencil"></i> Edit Mahasiswa: {{ s.nim_nip }}</h4>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div class="form-group">
+                                                        <label>NIM:</label>
+                                                        <input type="text" name="nim_nip" class="form-control" value="{{ s.nim_nip }}" required>
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label>Nama Lengkap:</label>
+                                                        <input type="text" name="name" class="form-control" value="{{ s.name }}" required>
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label>Email:</label>
+                                                        <input type="email" name="email" class="form-control" value="{{ s.email or '' }}">
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <div class="form-group">
+                                                                <label>Program Studi:</label>
+                                                                <select name="prodi_code" class="form-control">
+                                                                    {% for p in programs %}
+                                                                        <option value="{{ p.code }}" {% if s.prodi_code == p.code %}selected{% endif %}>{{ p.code }} - {{ p.name }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <div class="form-group">
+                                                                <label>Dosen Pembimbing Akademik:</label>
+                                                                <select name="dpa_id" class="form-control">
+                                                                    {% for d in dpas %}
+                                                                        <option value="{{ d.id }}" {% if s.dpa_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-md-4">
+                                                            <div class="form-group">
+                                                                <label>Semester:</label>
+                                                                <input type="number" name="semester" class="form-control" value="{{ s.semester }}" min="1" max="14">
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="form-group">
+                                                                <label>IPK:</label>
+                                                                <input type="number" step="0.01" name="ipk" class="form-control" value="{{ s.ipk }}" min="0" max="4">
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="form-group">
+                                                                <label>Status Sanksi:</label>
+                                                                <select name="status_sanksi" class="form-control">
+                                                                    <option value="Aktif Bebas Sanksi" {% if (s.status_sanksi or 'Aktif Bebas Sanksi') == 'Aktif Bebas Sanksi' %}selected{% endif %}>Aktif Bebas Sanksi</option>
+                                                                    <option value="Sedang Sanksi" {% if s.status_sanksi == 'Sedang Sanksi' %}selected{% endif %}>Sedang Sanksi</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label>Password Baru (opsional):</label>
+                                                        <input type="password" name="new_password" class="form-control" placeholder="Isi untuk mereset password">
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label>Foto Profil (opsional, maks. 1 MB):</label>
+                                                        <input type="file" name="avatar" class="form-control input-sm" accept="image/png,image/jpeg,image/webp,image/gif">
+                                                        {% if s.avatar %}
+                                                        <label class="checkbox-inline" style="margin-top:6px; font-size:12px;">
+                                                            <input type="checkbox" name="clear_avatar" value="1"> Kosongkan foto profil saat ini
+                                                        </label>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Simpan</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- GRADES MODAL -->
+                                <div class="modal fade text-left" id="gradesModal{{ s.id }}" tabindex="-1" role="dialog">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <form action="/master/mahasiswa/grade/{{ s.id }}" method="POST">
+                                                <div class="modal-header" style="background:#2d3136; color:#fff;">
+                                                    <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
+                                                    <h4 class="modal-title"><i class="fa fa-graduation-cap"></i> Riwayat Nilai: {{ s.name }}</h4>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div style="margin-bottom:12px;">
+                                                        {% if not s_grades %}
+                                                            <small class="text-muted">Belum ada catatan nilai historis.</small>
+                                                        {% endif %}
+                                                        {% for g in s_grades %}
+                                                            <span class="label label-default" style="margin:2px; display:inline-block;">{{ g.course_code }}: <b>{{ g.grade }}</b></span>
+                                                        {% endfor %}
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-md-5">
+                                                            <div class="form-group">
+                                                                <label>Mata Kuliah:</label>
+                                                                <select name="course_code" class="form-control input-sm">
+                                                                    {% for c in courses %}
+                                                                        <option value="{{ c.code }}">{{ c.code }} - {{ c.name }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <div class="form-group">
+                                                                <label>Nilai Huruf:</label>
+                                                                <select name="grade" class="form-control input-sm">
+                                                                    {% for gr in valid_grades %}
+                                                                        <option value="{{ gr }}" {% if gr == 'C' %}selected{% endif %}>{{ gr }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="form-group">
+                                                                <label>Sem. Ambil:</label>
+                                                                <input type="number" name="semester_taken" class="form-control input-sm" value="3" min="1" max="12">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-default" data-dismiss="modal">Tutup</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Simpan / Update Nilai</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ADD STUDENT MODAL -->
+            <div class="modal fade" id="addStudentModal" tabindex="-1" role="dialog">
+                <div class="modal-dialog" role="document">
+                    <div class="modal-content">
+                        <form action="/master/mahasiswa/add" method="POST">
+                            <div class="modal-header" style="background:#2d3136; color:#fff;">
+                                <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
+                                <h4 class="modal-title"><i class="fa fa-user-plus"></i> Tambah Data Mahasiswa Baru</h4>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>NIM:</label>
+                                            <div class="input-group">
+                                                <input type="text" id="newStudentNim" name="nim_nip" class="form-control" required placeholder="1099112233">
+                                                <span class="input-group-btn">
+                                                    <button type="button" class="btn btn-default" onclick="generateRandomNim()" title="Isi NIM angka acak">Acak</button>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Username Login (opsional = NIM):</label>
+                                            <input type="text" name="username" class="form-control" placeholder="Otomatis dari NIM">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Nama Lengkap:</label>
+                                    <input type="text" name="name" class="form-control" required placeholder="Nama Mahasiswa">
+                                </div>
+                                <div class="form-group">
+                                    <label>Email:</label>
+                                    <input type="email" name="email" class="form-control" placeholder="nama@uinjkt.ac.id">
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Program Studi:</label>
+                                            <select name="prodi_code" class="form-control">
+                                                {% for p in programs %}
+                                                    <option value="{{ p.code }}" {% if p.code == '60' %}selected{% endif %}>{{ p.code }} - {{ p.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Dosen Pembimbing Akademik:</label>
+                                            <select name="dpa_id" class="form-control">
+                                                {% for d in dpas %}
+                                                    <option value="{{ d.id }}">{{ d.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label>Semester:</label>
+                                            <input type="number" name="semester" class="form-control" value="4" min="1" max="14">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label>IPK:</label>
+                                            <input type="number" step="0.01" name="ipk" class="form-control" value="3.50" min="0" max="4">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label>Sanksi:</label>
+                                            <select name="status_sanksi" class="form-control">
+                                                <option value="Aktif Bebas Sanksi">Bebas Sanksi</option>
+                                                <option value="Sedang Sanksi">Sedang Sanksi</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label>Password:</label>
+                                            <input type="text" name="password" class="form-control" value="mhs123" required>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                                <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Tambah Mahasiswa</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function generateRandomNim() {
+    var num = '10' + Math.floor(10000000 + Math.random() * 89999999);
+    document.getElementById('newStudentNim').value = num;
+}
+</script>
+{% endblock %}

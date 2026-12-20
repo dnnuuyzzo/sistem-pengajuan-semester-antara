@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% block title %}Beranda - Sistem Pengajuan Semester Antara UIN Syarif Hidayatullah{% endblock %}
+
+{% block breadcrumb %}
+<li class="active">Beranda Sistem Semester Antara</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-padded">
+            <h4 class="page-header">
+                Sistem Terpusat Pengajuan Semester Antara
+                {% if current_role != 'superadmin' %}
+                <span class="pull-right badge-status {% if reg_status == 'Buka' %}status-dibuka{% else %}status-dibatalkan{% endif %}" style="font-size:12px;">
+                    Periode Pendaftaran: <b>{{ reg_status }}</b> ({{ reg_start }} s.d {{ reg_end }})
+                </span>
+                {% endif %}
+            </h4>
+
+            {% if current_role == 'mahasiswa' %}
+                {% if reg_status != 'Buka' %}
+                <div class="sa-closed-warning-box" id="closedKrsWarningBox" role="alert">
+                    <div class="sa-closed-warning-icon">
+                        <i class="fa fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="sa-closed-warning-title">PERINGATAN</div>
+                    <div class="sa-closed-warning-text">Bukan Periode Mengisi KRS Semester Antara.</div>
+                </div>
+                {% endif %}
+
+                <!-- KHUSUS ROLE MAHASISWA: LANGSUNG TAMPILKAN KATALOG MATA KULIAH -->
+                {% set catalog_action = '/' %}
+                {% include 'partials/_katalog_section.html' %}
+            {% else %}
+            <!-- MODULES & SERVICES TABLE FILTERED BY ROLE (NON-MAHASISWA) -->
+            <h4 style="margin-top:20px; font-weight:700; color:#212529;">
+                Daftar Modul &amp; Layanan
+            </h4>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
+                        <tr>
+                            <th style="width: 240px;">Modul</th>
+                            <th style="width: 190px;">Peran</th>
+                            <th>Keterangan</th>
+                            <th style="width: 145px;" class="text-center">Akses</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if current_role in ['superadmin'] %}
+                        <tr>
+                            <td><b>Katalog &amp; Usulan Mata Kuliah</b></td>
+                            <td>Mahasiswa</td>
+                            <td>Katalog dan usulan mata kuliah</td>
+                            <td class="text-center"><a href="/katalog" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Pengisian KRS</b></td>
+                            <td>Mahasiswa</td>
+                            <td>Pengajuan &amp; revisi KRS</td>
+                            <td class="text-center"><a href="/krs" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Tagihan VA</b></td>
+                            <td>Mahasiswa</td>
+                            <td>Tagihan VA &amp; cetak KRS</td>
+                            <td class="text-center"><a href="/tagihan" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Hasil Penilaian</b></td>
+                            <td>Mahasiswa</td>
+                            <td>Daftar nilai &amp; hasil penilaian</td>
+                            <td class="text-center"><a href="/hasil_penilaian" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        {% endif %}
+
+                        {% if current_role in ['dpa', 'superadmin'] %}
+                        <tr>
+                            <td><b>Verifikasi KRS</b></td>
+                            <td>Dosen Pembimbing Akademik</td>
+                            <td>Persetujuan KRS mahasiswa bimbingan</td>
+                            <td class="text-center"><a href="/dpa" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        {% endif %}
+
+                        {% if current_role in ['dosen', 'superadmin'] %}
+                        <tr>
+                            <td><b>Penugasan Mengajar</b></td>
+                            <td>Dosen Pengampu</td>
+                            <td>Konfirmasi mengajar &amp; dispensasi</td>
+                            <td class="text-center"><a href="/dosen" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Jadwal &amp; Peserta Resmi</b></td>
+                            <td>Dosen Pengampu</td>
+                            <td>Jadwal mengajar &amp; daftar peserta</td>
+                            <td class="text-center"><a href="/dosen/peserta" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Lembar Penilaian</b></td>
+                            <td>Dosen Pengampu</td>
+                            <td>Input nilai mahasiswa</td>
+                            <td class="text-center"><a href="/dosen/penilaian" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        {% endif %}
+
+                        {% if current_role in ['prodi', 'superadmin'] %}
+                        <tr>
+                            <td><b>Pengumuman</b></td>
+                            <td>Program Studi</td>
+                            <td>Kelola pengumuman</td>
+                            <td class="text-center"><a href="/prodi/pengumuman" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Pengaturan Periode</b></td>
+                            <td>Program Studi</td>
+                            <td>Atur jadwal, kuota &amp; batas SKS</td>
+                            <td class="text-center"><a href="/prodi/periode" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Usulan Mata Kuliah</b></td>
+                            <td>Program Studi</td>
+                            <td>Tinjau usulan mata kuliah</td>
+                            <td class="text-center"><a href="/prodi/usulan" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Katalog &amp; Penugasan</b></td>
+                            <td>Program Studi</td>
+                            <td>Kelola katalog &amp; dosen pengampu</td>
+                            <td class="text-center"><a href="/prodi/katalog" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Jadwal &amp; Ruang</b></td>
+                            <td>Program Studi</td>
+                            <td>Atur waktu &amp; ruang kelas</td>
+                            <td class="text-center"><a href="/prodi/jadwal_ruang" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Evaluasi Kuota &amp; Status</b></td>
+                            <td>Program Studi</td>
+                            <td>Penetapan status kelas</td>
+                            <td class="text-center"><a href="/prodi/monitoring" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Rekap Peserta</b></td>
+                            <td>Program Studi</td>
+                            <td>Rekap &amp; ekspor peserta CSV</td>
+                            <td class="text-center"><a href="/prodi/rekap" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        {% endif %}
+
+                        {% if current_role in ['keuangan', 'superadmin'] %}
+                        <tr>
+                            <td><b>Tagihan VA &amp; Rekonsiliasi</b></td>
+                            <td>Bagian Keuangan</td>
+                            <td>Monitor &amp; rekonsiliasi pembayaran</td>
+                            <td class="text-center"><a href="/keuangan/pembayaran" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Tarif Biaya per SKS</b></td>
+                            <td>Bagian Keuangan</td>
+                            <td>Atur tarif SKS</td>
+                            <td class="text-center"><a href="/keuangan/tarif" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        {% endif %}
+
+                        {% if current_role == 'superadmin' %}
+                        <tr>
+                            <td><b>Manajemen Pengguna</b></td>
+                            <td>Super Admin</td>
+                            <td>Kelola akun pengguna &amp; hak akses</td>
+                            <td class="text-center"><a href="/admin/users" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Buka</a></td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if current_role == 'mahasiswa' %}
+{% include 'partials/_katalog_script.html' %}
+{% endif %}
+{% endblock %}

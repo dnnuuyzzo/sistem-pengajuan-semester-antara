@@ -1,8 +1,9 @@
+import threading
 import zlib
 from flask import Flask, current_app, flash, redirect, request, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from config import Config
+from config import Config, is_vercel_runtime
 from database import init_db
 from routes import register_blueprints
 from routes.decorators import ROLE_LABELS, get_logged_in_user, normalize_role
@@ -30,15 +31,33 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     # Support reverse proxies on PaaS hosting (Vercel, Render, Railway, Nginx, etc.)
     flask_app.wsgi_app = ProxyFix(flask_app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
-    with flask_app.app_context():
-        init_db(
-            db_path=flask_app.config.get('DATABASE_PATH'),
-            database_url=flask_app.config.get('DATABASE_URL'),
-        )
+    db_init_lock = threading.Lock()
+    flask_app.config['_DB_INITIALIZED'] = False
+
+    def ensure_db_initialized() -> None:
+        if flask_app.config.get('_DB_INITIALIZED'):
+            return
+        with db_init_lock:
+            if flask_app.config.get('_DB_INITIALIZED'):
+                return
+            init_db(
+                db_path=flask_app.config.get('DATABASE_PATH'),
+                database_url=flask_app.config.get('DATABASE_URL'),
+            )
+            flask_app.config['_DB_INITIALIZED'] = True
+
+    # Defer DB init on Vercel serverless cold start so module import stays well below
+    # Vercel's ~10s initialization timeout; first non-health request runs it within maxDuration.
+    if not is_vercel_runtime() or flask_app.config.get('TESTING'):
+        with flask_app.app_context():
+            ensure_db_initialized()
 
     @flask_app.before_request
     def enforce_authentication():
-        if request.endpoint in PUBLIC_ENDPOINTS or request.path.startswith('/static/'):
+        if request.endpoint == 'main.health' or request.path.startswith('/static/'):
+            return None
+        ensure_db_initialized()
+        if request.endpoint in PUBLIC_ENDPOINTS:
             return None
         sync_all_feature_schedules()
         if not get_logged_in_user():

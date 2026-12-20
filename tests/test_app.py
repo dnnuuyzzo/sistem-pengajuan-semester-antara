@@ -1469,6 +1469,35 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
                 if os.path.exists(path):
                     os.unlink(path)
 
+    def test_vercel_runtime_defers_init_db_until_first_non_health_request(self):
+        db_fd, db_path = tempfile.mkstemp(suffix='.db')
+        try:
+            with patch('app.is_vercel_runtime', return_value=True):
+                vercel_app = create_app({
+                    'TESTING': False,
+                    'APP_ENV': 'staging',
+                    'DATABASE_URL': None,
+                    'DATABASE_PATH': db_path,
+                    'SECRET_KEY': 'vercel-test-secret',
+                })
+                self.assertFalse(vercel_app.config['_DB_INITIALIZED'])
+                client = vercel_app.test_client()
+
+                with client.get('/health') as res_health:
+                    self.assertEqual(res_health.status_code, 200)
+                    self.assertEqual(res_health.headers.get('X-App-Env'), 'staging')
+                self.assertFalse(vercel_app.config['_DB_INITIALIZED'])
+
+                with client.get('/login') as res_login:
+                    self.assertEqual(res_login.status_code, 200)
+                self.assertTrue(vercel_app.config['_DB_INITIALIZED'])
+        finally:
+            os.close(db_fd)
+            for ext in ('', '-wal', '-shm'):
+                path = f'{db_path}{ext}'
+                if os.path.exists(path):
+                    os.unlink(path)
+
 
 if __name__ == '__main__':
     unittest.main()

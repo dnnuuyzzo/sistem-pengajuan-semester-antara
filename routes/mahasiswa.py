@@ -20,6 +20,8 @@ from services import (
     get_user_by_id,
     get_user_by_username,
     pay_student_invoice,
+    reissue_expired_invoice,
+    reset_expired_krs_for_reenrollment,
     submit_course_proposal,
     submit_student_krs,
 )
@@ -272,6 +274,33 @@ def tagihan_bayar(invoice_id: int):
     success, message = pay_student_invoice(invoice_id, student_id)
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('mahasiswa.tagihan'))
+
+
+@mahasiswa_bp.route('/tagihan/buat-va-ulang/<int:invoice_id>', methods=['POST'])
+@roles_required('mahasiswa')
+def tagihan_buat_va_ulang(invoice_id: int):
+    payment_state = get_feature_window_state('payment')
+    if _is_student_user() and payment_state['status'] != 'Buka':
+        flash("PERINGATAN: Masa Pembayaran VA sedang ditutup sehingga VA belum dapat diterbitkan ulang.", "warning")
+        return redirect(url_for('mahasiswa.tagihan'))
+
+    student_id = _resolve_student_id()
+    success, message = reissue_expired_invoice(invoice_id, student_id)
+    flash(message, 'success' if success else 'danger')
+    return redirect(url_for('mahasiswa.tagihan'))
+
+
+@mahasiswa_bp.route('/krs/ulang-expired', methods=['POST'])
+@roles_required('mahasiswa')
+def krs_ulang_expired():
+    if _is_student_blocked_by_closure():
+        flash("PERINGATAN: Bukan Periode Mengisi KRS Semester Antara.", "warning")
+        return redirect(url_for('main.index'))
+
+    student_id = _resolve_student_id()
+    success, message = reset_expired_krs_for_reenrollment(student_id)
+    flash(message, 'info' if success else 'danger')
+    return redirect(url_for('mahasiswa.krs'))
 
 
 @mahasiswa_bp.route('/cetak_krs')

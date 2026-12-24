@@ -1580,6 +1580,85 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             self.assertEqual(invs[inv['id']]['status'], 'Lunas')
             self.assertEqual(invs[inv['id']]['payment_channel'], 'Simulasi VA Mahasiswa')
 
+    def test_expired_va_recovery_reissue_and_reenroll(self):
+        from services import (
+            approve_student_krs,
+            expire_invoice,
+            get_student_application,
+            set_manual_feature_status,
+        )
+
+        # 1. Create clean test student -> submit KRS on open class FST6091501 -> DPA approves -> VA issued -> Expired
+        with self.app.app_context():
+            create_user('1049822353', 'mhs123', 'TEST EXPIRED VA', '1049822353', 'mahasiswa', 'Teknik Informatika', semester=6, ipk=3.65)
+            stu = get_user_by_username('1049822353')
+            dpa = get_user_by_username('dpa1')
+            courses = {c['code']: c for c in get_courses_list(prodi_code='ALL')}
+            ok_sub, msg_sub = submit_student_krs(
+                stu['id'],
+                [{'course_id': courses['FST6091501']['id'], 'jenis_pengambilan': 'Mata Kuliah Baru'}],
+                preferred_bank='BNI',
+            )
+            self.assertTrue(ok_sub, msg_sub)
+            app_row, _, _ = get_student_application(stu['id'])
+            approve_student_krs(app_row['id'], dpa['id'], 'ACC')
+            _, _, inv = get_student_application(stu['id'])
+            old_va = inv['va_number']
+            ok_exp, _ = expire_invoice(inv['id'])
+            self.assertTrue(ok_exp)
+
+        # 2. Both /tagihan and /krs display Buat VA Ulang & Ulang ke Pengisian KRS
+        self._login('1049822353', 'mhs123')
+        tagihan_html = self.client.get('/tagihan').data.decode('utf-8')
+        self.assertIn('Buat VA Ulang', tagihan_html)
+        self.assertIn('Ulang ke Pengisian KRS', tagihan_html)
+        krs_html = self.client.get('/krs').data.decode('utf-8')
+        self.assertIn('Buat VA Ulang', krs_html)
+        self.assertIn('Ulang ke Pengisian KRS', krs_html)
+
+        # 3. Buat VA Ulang blocked if Masa Pembayaran VA is closed
+        with self.app.app_context():
+            set_manual_feature_status('payment', 'Tutup')
+        res_blk = self.client.post(f"/tagihan/buat-va-ulang/{inv['id']}", follow_redirects=True)
+        self.assertIn(b'Masa Pembayaran VA sedang ditutup', res_blk.data)
+
+        # 4. Reopen Masa Pembayaran VA -> Buat VA Ulang issues fresh VA & restores Disetujui DPA without DPA re-approval
+        with self.app.app_context():
+            set_manual_feature_status('payment', 'Buka')
+        res_reissue = self.client.post(f"/tagihan/buat-va-ulang/{inv['id']}", follow_redirects=True)
+        self.assertIn(b'berhasil diterbitkan ulang', res_reissue.data)
+        self.assertIn(b'Bayar Sekarang (Simulasi VA)', res_reissue.data)
+
+        with self.app.app_context():
+            app_after, items_after, inv_after = get_student_application(stu['id'])
+            self.assertEqual(app_after['status'], 'Disetujui DPA')
+            self.assertEqual(inv_after['status'], 'Belum Lunas')
+            self.assertNotEqual(inv_after['va_number'], old_va)
+            self.assertTrue(all(it['status'] == 'Aktif' for it in items_after))
+
+            # Expire again to test Option 2: Ulang ke Pengisian KRS
+            expire_invoice(inv_after['id'])
+
+        # 5. Ulang ke Pengisian KRS resets Expired app -> unlocks KRS form & allows fresh submission
+        res_reset = self.client.post('/krs/ulang-expired', follow_redirects=True)
+        self.assertIn(b'telah direset', res_reset.data)
+        self.assertIn(b'Ajukan KRS ke DPA', res_reset.data)
+
+        res_resubmit = self.client.post(
+            '/krs/submit',
+            data={
+                'course_ids': [str(courses['FST6091101']['id'])],
+                'preferred_bank': 'BSI',
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_resubmit.status_code, 200)
+        with self.app.app_context():
+            app_new, _, inv_new = get_student_application(stu['id'])
+            self.assertEqual(app_new['status'], 'Diajukan')
+            self.assertIsNone(inv_new)
+        self._logout()
+
 
 if __name__ == '__main__':
     unittest.main()

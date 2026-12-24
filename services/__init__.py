@@ -73,6 +73,7 @@ from services.krs_service import (
     get_student_assessment_results,
     get_student_krs_notice,
     reject_student_krs,
+    reset_expired_krs_for_reenrollment,
     submit_course_grade,
     submit_student_krs,
 )
@@ -86,8 +87,8 @@ from services.billing_service import (
     pay_student_invoice,
     process_expired_invoices,
     reconcile_manual_payment,
+    reissue_expired_invoice,
     sync_invoices_for_ready_applications,
-    get_official_participants,
 )
 
 __all__ = [
@@ -159,6 +160,8 @@ __all__ = [
     'get_all_invoices',
     'issue_invoice_if_eligible',
     'pay_student_invoice',
+    'reissue_expired_invoice',
+    'reset_expired_krs_for_reenrollment',
     'sync_invoices_for_ready_applications',
     'reconcile_manual_payment',
     'expire_invoice',

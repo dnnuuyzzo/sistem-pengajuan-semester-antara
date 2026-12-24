@@ -19,6 +19,7 @@ from services import (
     get_student_sks_rate,
     get_user_by_id,
     get_user_by_username,
+    pay_student_invoice,
     submit_course_proposal,
     submit_student_krs,
 )
@@ -257,6 +258,20 @@ def tagihan():
         payment_state=payment_state,
         active_tab='tagihan',
     )
+
+
+@mahasiswa_bp.route('/tagihan/bayar/<int:invoice_id>', methods=['POST'])
+@roles_required('mahasiswa')
+def tagihan_bayar(invoice_id: int):
+    payment_state = get_feature_window_state('payment')
+    if _is_student_user() and payment_state['status'] != 'Buka':
+        flash("PERINGATAN: Masa Pembayaran VA sedang ditutup sehingga pembayaran belum dapat diproses.", "warning")
+        return redirect(url_for('mahasiswa.tagihan'))
+
+    student_id = _resolve_student_id()
+    success, message = pay_student_invoice(invoice_id, student_id)
+    flash(message, 'success' if success else 'danger')
+    return redirect(url_for('mahasiswa.tagihan'))
 
 
 @mahasiswa_bp.route('/cetak_krs')

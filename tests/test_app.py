@@ -1502,6 +1502,84 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
                 if os.path.exists(path):
                     os.unlink(path)
 
+    def test_student_va_simulation_payment_and_ownership_guard(self):
+        from services import (
+            approve_student_krs,
+            get_all_invoices,
+            get_student_application,
+            set_manual_feature_status,
+        )
+
+        # 1. Super Admin creates a new Mahasiswa account
+        self._login('superadmin', 'superadmin123')
+        res_add = self.client.post(
+            '/master/mahasiswa/add',
+            data={
+                'nim_nip': '1049822352',
+                'name': 'MAHAMMAHA TEST',
+                'email': 'mahammaha@uinjkt.ac.id',
+                'password': 'mhs123',
+                'prodi_code': '60',
+                'semester': '6',
+                'ipk': '3.60',
+                'status_sanksi': 'Aktif Bebas Sanksi',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'berhasil ditambahkan', res_add.data)
+        self._logout()
+
+        # 2. Student submits KRS on already-open class FST6091501 (Dispensasi Buka) -> DPA approves -> VA issued
+        with self.app.app_context():
+            stu = get_user_by_username('1049822352')
+            dpa = get_user_by_username('dpa1')
+            courses = {c['code']: c for c in get_courses_list(prodi_code='ALL')}
+            ok_sub, msg_sub = submit_student_krs(
+                stu['id'],
+                [{'course_id': courses['FST6091501']['id'], 'jenis_pengambilan': 'Mata Kuliah Baru'}],
+                preferred_bank='Bank Mandiri',
+            )
+            self.assertTrue(ok_sub, msg_sub)
+            app_row, _, _ = get_student_application(stu['id'])
+            ok_acc, msg_acc = approve_student_krs(app_row['id'], dpa['id'], 'ACC')
+            self.assertTrue(ok_acc, msg_acc)
+            _, _, inv = get_student_application(stu['id'])
+            self.assertIsNotNone(inv)
+            self.assertEqual(inv['status'], 'Belum Lunas')
+
+        # 3. Another student cannot pay this student's invoice (ownership guard)
+        self._login('1084729301', 'mhs123')
+        res_idor = self.client.post(f"/tagihan/bayar/{inv['id']}", follow_redirects=True)
+        self.assertIn(b'bukan milik akun Anda', res_idor.data)
+        self._logout()
+
+        # 4. If Masa Pembayaran VA is closed, student payment POST is blocked
+        with self.app.app_context():
+            set_manual_feature_status('payment', 'Tutup')
+        self._login('1049822352', 'mhs123')
+        res_closed_pay = self.client.post(f"/tagihan/bayar/{inv['id']}", follow_redirects=True)
+        self.assertIn(b'Masa Pembayaran VA sedang ditutup', res_closed_pay.data)
+
+        # 5. Reopen Masa Pembayaran VA -> student sees button & pays directly -> Lunas + Terdaftar Resmi + Cetak KRS unlocked
+        with self.app.app_context():
+            set_manual_feature_status('payment', 'Buka')
+        tagihan_html = self.client.get('/tagihan').data.decode('utf-8')
+        self.assertIn('Bayar Sekarang (Simulasi VA)', tagihan_html)
+        self.assertIn(f'/tagihan/bayar/{inv["id"]}', tagihan_html)
+
+        res_paid = self.client.post(f"/tagihan/bayar/{inv['id']}", follow_redirects=True)
+        self.assertEqual(res_paid.status_code, 200)
+        self.assertIn(b'berhasil LUNAS', res_paid.data)
+        self.assertIn(b'PEMBAYARAN TELAH LUNAS', res_paid.data)
+        self.assertEqual(self.client.get('/cetak_krs').status_code, 200)
+        self._logout()
+
+        # 6. Recorded cleanly as Lunas in Bagian Keuangan
+        with self.app.app_context():
+            invs = {i['id']: i for i in get_all_invoices()}
+            self.assertEqual(invs[inv['id']]['status'], 'Lunas')
+            self.assertEqual(invs[inv['id']]['payment_channel'], 'Simulasi VA Mahasiswa')
+
 
 if __name__ == '__main__':
     unittest.main()

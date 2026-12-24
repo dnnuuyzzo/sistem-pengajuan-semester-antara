@@ -257,6 +257,49 @@ def reconcile_manual_payment(invoice_id: int, ref_no: str, notes: str) -> tuple[
         conn.close()
 
 
+def pay_student_invoice(invoice_id: int, student_id: int) -> tuple[bool, str]:
+    """Proses pembayaran Simulasi VA langsung oleh mahasiswa pemilik tagihan."""
+    conn = get_db()
+    try:
+        inv = conn.execute(
+            "SELECT * FROM invoices WHERE id = ? AND student_id = ?",
+            (invoice_id, student_id),
+        ).fetchone()
+        if not inv:
+            return False, "Tagihan Virtual Account tidak ditemukan atau bukan milik akun Anda."
+        if inv['status'] == 'Lunas':
+            return False, "Tagihan ini sudah berstatus Lunas."
+        if inv['status'] == 'Expired':
+            return False, "Tagihan ini sudah berstatus Expired / Gugur dan tidak dapat dibayar."
+
+        conn.execute(
+            '''
+            UPDATE invoices
+            SET status = 'Lunas',
+                paid_at = CURRENT_TIMESTAMP,
+                payment_channel = 'Simulasi VA Mahasiswa',
+                reconciliation_notes = ?
+            WHERE id = ?
+            ''',
+            (
+                f"Ref: VA-MHS-{invoice_id} | Pembayaran Virtual Account ({inv['bank_name']}) oleh Mahasiswa",
+                invoice_id,
+            ),
+        )
+        conn.execute(
+            "UPDATE krs_applications SET status = 'Lunas', status_final = 'Terdaftar Resmi' WHERE id = ?",
+            (inv['application_id'],),
+        )
+        conn.commit()
+        formatted_amount = f"{inv['amount']:,}".replace(',', '.')
+        return (
+            True,
+            f"Pembayaran Virtual Account {inv['va_number']} ({inv['bank_name']}) sebesar Rp{formatted_amount} berhasil LUNAS. Status Anda kini Terdaftar Resmi.",
+        )
+    finally:
+        conn.close()
+
+
 def _expire_invoice_in_tx(conn, inv_row, reason: str) -> None:
     conn.execute(
         '''

@@ -182,7 +182,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         for protected_path in (
             '/', '/katalog', '/usulan', '/krs', '/tagihan',
             '/dpa', '/dosen',
-            '/prodi/pengumuman', '/prodi/periode', '/prodi/usulan',
+            '/prodi/periode', '/prodi/usulan',
             '/prodi/katalog', '/prodi/monitoring', '/prodi/rekap',
             '/keuangan/tarif', '/keuangan/pembayaran',
             '/master/mahasiswa', '/master/prodi', '/admin/users',
@@ -263,8 +263,11 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
 
         # 4. Program Studi / Admin Prodi
         self._login('197805122005012001', 'prodi123')
-        for allowed in ('/prodi/pengumuman', '/prodi/periode', '/prodi/usulan', '/prodi/katalog', '/prodi/jadwal_ruang', '/prodi/monitoring', '/prodi/rekap'):
+        for allowed in ('/prodi/periode', '/prodi/usulan', '/prodi/katalog', '/prodi/jadwal_ruang', '/prodi/monitoring', '/prodi/rekap'):
             self.assertEqual(self.client.get(allowed).status_code, 200, f'Prodi failed on {allowed}')
+        self.assertEqual(self.client.get('/prodi/pengumuman').status_code, 404)
+        prodi_home = self.client.get('/').data.decode('utf-8')
+        self.assertNotIn('/prodi/pengumuman', prodi_home)
         for forbidden in ('/krs', '/dpa', '/dosen', '/keuangan/tarif', '/keuangan/pembayaran', '/master/mahasiswa', '/admin/users'):
             res = self.client.get(forbidden, follow_redirects=True)
             self.assertIn(b'Akses ditolak', res.data, f'Prodi should be blocked from {forbidden}')
@@ -288,12 +291,13 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._login('SUPERADMIN-01', 'superadmin123')
         for allowed in (
             '/', '/katalog', '/usulan', '/krs', '/dpa', '/dosen',
-            '/prodi/pengumuman', '/prodi/periode', '/prodi/usulan', '/prodi/katalog',
+            '/prodi/periode', '/prodi/usulan', '/prodi/katalog',
             '/prodi/monitoring', '/prodi/rekap',
             '/keuangan/tarif', '/keuangan/pembayaran',
             '/master/mahasiswa', '/master/dosen', '/master/prodi', '/admin/users',
         ):
             self.assertEqual(self.client.get(allowed).status_code, 200, f'Superadmin failed on {allowed}')
+        self.assertEqual(self.client.get('/prodi/pengumuman').status_code, 404)
         self._logout()
 
     def test_seeded_catalog_programs_and_10_quota_ready_classes(self):
@@ -1369,39 +1373,17 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
     def test_custom_rumpun_tariff_on_tagihan_and_proposal_code_sequence_after_delete(self):
-        # 1. Custom rumpun tariff added by Keuangan must be reflected on student's /tagihan page
+        # 1. Tambah Rumpun option & /keuangan/tarif/add are removed from Bagian Keuangan
         self._login('keuangan', 'keuangan123')
+        tarif_html = self.client.get('/keuangan/tarif').data.decode('utf-8')
+        self.assertNotIn('Tambah Rumpun', tarif_html)
+        self.assertNotIn('/keuangan/tarif/add', tarif_html)
         res_add_tarif = self.client.post(
             '/keuangan/tarif/add',
             data={'rumpun_name': 'Magister Terapan', 'rumpun_rate': '450000'},
-            follow_redirects=True,
         )
-        self.assertEqual(res_add_tarif.status_code, 200)
+        self.assertEqual(res_add_tarif.status_code, 404)
         self._logout()
-
-        with self.app.app_context():
-            from services import get_student_sks_rate
-
-            create_program('88', 'Magister Informatika (S2)', 'FST')
-            conn = get_db()
-            try:
-                conn.execute("UPDATE programs SET rumpun_ilmu = 'Magister Terapan' WHERE code = '88'")
-                conn.commit()
-            finally:
-                conn.close()
-            create_user(
-                '1088000001',
-                'mhs123',
-                'MHS MAGISTER',
-                '1088000001',
-                'mahasiswa',
-                'Magister Informatika (S2)',
-                prodi_code='88',
-                ipk=3.70,
-                semester=6,
-            )
-            mag_stu = get_user_by_username('1088000001')
-            self.assertEqual(get_student_sks_rate(mag_stu['id']), 450000)
 
         # 2. Deleting a course proposal must not cause UNIQUE constraint collision on next submit
         with self.app.app_context():
@@ -1418,6 +1400,39 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
                 conn.close()
             ok3, msg3 = submit_course_proposal(stu['id'], '60', 'TST103', 'Uji 3', 3, 5, False, reason='Alasan 3')
             self.assertTrue(ok3, msg3)
+            conn = get_db()
+            try:
+                prop3 = conn.execute("SELECT id FROM course_proposals WHERE course_code = 'TST103'").fetchone()
+            finally:
+                conn.close()
+
+        # 3. Approving a proposal on /prodi/usulan (without publish_to_catalog checkbox) automatically publishes to catalog
+        self._login('prodi', 'prodi123')
+        usulan_html = self.client.get('/prodi/usulan').data.decode('utf-8')
+        self.assertNotIn('publish_to_catalog', usulan_html)
+        res_approve = self.client.post(
+            f"/prodi/usulan/review/{prop3['id']}",
+            data={
+                'decision': 'approve',
+                'schedule_day': 'Selasa',
+                'schedule_time': '13.00 - 15.30 WIB',
+                'room': 'Ruang Kelas 3.05 FST',
+                'admin_notes': 'Disetujui otomatis ke katalog',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'otomatis diterbitkan ke Katalog Resmi', res_approve.data)
+        katalog_prodi_html = self.client.get('/prodi/katalog').data.decode('utf-8')
+        self.assertIn('TST103', katalog_prodi_html)
+        self.assertIn('Uji 3', katalog_prodi_html)
+        self._logout()
+
+        # Visible in Mahasiswa catalog immediately
+        self._login('1084729301', 'mhs123')
+        katalog_mhs_html = self.client.get('/katalog?prodi=60').data.decode('utf-8')
+        self.assertIn('TST103', katalog_mhs_html)
+        self.assertIn('Uji 3', katalog_mhs_html)
+        self._logout()
 
     def test_app_env_detection_health_header_and_staging_banner(self):
         from config import resolve_app_env
@@ -1497,6 +1512,163 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
                 path = f'{db_path}{ext}'
                 if os.path.exists(path):
                     os.unlink(path)
+
+    def test_student_va_simulation_payment_and_ownership_guard(self):
+        from services import (
+            approve_student_krs,
+            get_all_invoices,
+            get_student_application,
+            set_manual_feature_status,
+        )
+
+        # 1. Super Admin creates a new Mahasiswa account
+        self._login('superadmin', 'superadmin123')
+        res_add = self.client.post(
+            '/master/mahasiswa/add',
+            data={
+                'nim_nip': '1049822352',
+                'name': 'MAHAMMAHA TEST',
+                'email': 'mahammaha@uinjkt.ac.id',
+                'password': 'mhs123',
+                'prodi_code': '60',
+                'semester': '6',
+                'ipk': '3.60',
+                'status_sanksi': 'Aktif Bebas Sanksi',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'berhasil ditambahkan', res_add.data)
+        self._logout()
+
+        # 2. Student submits KRS on already-open class FST6091501 (Dispensasi Buka) -> DPA approves -> VA issued
+        with self.app.app_context():
+            stu = get_user_by_username('1049822352')
+            dpa = get_user_by_username('dpa1')
+            courses = {c['code']: c for c in get_courses_list(prodi_code='ALL')}
+            ok_sub, msg_sub = submit_student_krs(
+                stu['id'],
+                [{'course_id': courses['FST6091501']['id'], 'jenis_pengambilan': 'Mata Kuliah Baru'}],
+                preferred_bank='Bank Mandiri',
+            )
+            self.assertTrue(ok_sub, msg_sub)
+            app_row, _, _ = get_student_application(stu['id'])
+            ok_acc, msg_acc = approve_student_krs(app_row['id'], dpa['id'], 'ACC')
+            self.assertTrue(ok_acc, msg_acc)
+            _, _, inv = get_student_application(stu['id'])
+            self.assertIsNotNone(inv)
+            self.assertEqual(inv['status'], 'Belum Lunas')
+
+        # 3. Another student cannot pay this student's invoice (ownership guard)
+        self._login('1084729301', 'mhs123')
+        res_idor = self.client.post(f"/tagihan/bayar/{inv['id']}", follow_redirects=True)
+        self.assertIn(b'bukan milik akun Anda', res_idor.data)
+        self._logout()
+
+        # 4. If Masa Pembayaran VA is closed, student payment POST is blocked
+        with self.app.app_context():
+            set_manual_feature_status('payment', 'Tutup')
+        self._login('1049822352', 'mhs123')
+        res_closed_pay = self.client.post(f"/tagihan/bayar/{inv['id']}", follow_redirects=True)
+        self.assertIn(b'Masa Pembayaran VA sedang ditutup', res_closed_pay.data)
+
+        # 5. Reopen Masa Pembayaran VA -> student sees button & pays directly -> Lunas + Terdaftar Resmi + Cetak KRS unlocked
+        with self.app.app_context():
+            set_manual_feature_status('payment', 'Buka')
+        tagihan_html = self.client.get('/tagihan').data.decode('utf-8')
+        self.assertIn('Bayar Sekarang (Simulasi VA)', tagihan_html)
+        self.assertIn(f'/tagihan/bayar/{inv["id"]}', tagihan_html)
+
+        res_paid = self.client.post(f"/tagihan/bayar/{inv['id']}", follow_redirects=True)
+        self.assertEqual(res_paid.status_code, 200)
+        self.assertIn(b'berhasil LUNAS', res_paid.data)
+        self.assertIn(b'PEMBAYARAN TELAH LUNAS', res_paid.data)
+        self.assertEqual(self.client.get('/cetak_krs').status_code, 200)
+        self._logout()
+
+        # 6. Recorded cleanly as Lunas in Bagian Keuangan
+        with self.app.app_context():
+            invs = {i['id']: i for i in get_all_invoices()}
+            self.assertEqual(invs[inv['id']]['status'], 'Lunas')
+            self.assertEqual(invs[inv['id']]['payment_channel'], 'Simulasi VA Mahasiswa')
+
+    def test_expired_va_recovery_reissue_and_reenroll(self):
+        from services import (
+            approve_student_krs,
+            expire_invoice,
+            get_student_application,
+            set_manual_feature_status,
+        )
+
+        # 1. Create clean test student -> submit KRS on open class FST6091501 -> DPA approves -> VA issued -> Expired
+        with self.app.app_context():
+            create_user('1049822353', 'mhs123', 'TEST EXPIRED VA', '1049822353', 'mahasiswa', 'Teknik Informatika', semester=6, ipk=3.65)
+            stu = get_user_by_username('1049822353')
+            dpa = get_user_by_username('dpa1')
+            courses = {c['code']: c for c in get_courses_list(prodi_code='ALL')}
+            ok_sub, msg_sub = submit_student_krs(
+                stu['id'],
+                [{'course_id': courses['FST6091501']['id'], 'jenis_pengambilan': 'Mata Kuliah Baru'}],
+                preferred_bank='BNI',
+            )
+            self.assertTrue(ok_sub, msg_sub)
+            app_row, _, _ = get_student_application(stu['id'])
+            approve_student_krs(app_row['id'], dpa['id'], 'ACC')
+            _, _, inv = get_student_application(stu['id'])
+            old_va = inv['va_number']
+            ok_exp, _ = expire_invoice(inv['id'])
+            self.assertTrue(ok_exp)
+
+        # 2. Both /tagihan and /krs display Buat VA Ulang & Ulang ke Pengisian KRS
+        self._login('1049822353', 'mhs123')
+        tagihan_html = self.client.get('/tagihan').data.decode('utf-8')
+        self.assertIn('Buat VA Ulang', tagihan_html)
+        self.assertIn('Ulang ke Pengisian KRS', tagihan_html)
+        krs_html = self.client.get('/krs').data.decode('utf-8')
+        self.assertIn('Buat VA Ulang', krs_html)
+        self.assertIn('Ulang ke Pengisian KRS', krs_html)
+
+        # 3. Buat VA Ulang blocked if Masa Pembayaran VA is closed
+        with self.app.app_context():
+            set_manual_feature_status('payment', 'Tutup')
+        res_blk = self.client.post(f"/tagihan/buat-va-ulang/{inv['id']}", follow_redirects=True)
+        self.assertIn(b'Masa Pembayaran VA sedang ditutup', res_blk.data)
+
+        # 4. Reopen Masa Pembayaran VA -> Buat VA Ulang issues fresh VA & restores Disetujui DPA without DPA re-approval
+        with self.app.app_context():
+            set_manual_feature_status('payment', 'Buka')
+        res_reissue = self.client.post(f"/tagihan/buat-va-ulang/{inv['id']}", follow_redirects=True)
+        self.assertIn(b'berhasil diterbitkan ulang', res_reissue.data)
+        self.assertIn(b'Bayar Sekarang (Simulasi VA)', res_reissue.data)
+
+        with self.app.app_context():
+            app_after, items_after, inv_after = get_student_application(stu['id'])
+            self.assertEqual(app_after['status'], 'Disetujui DPA')
+            self.assertEqual(inv_after['status'], 'Belum Lunas')
+            self.assertNotEqual(inv_after['va_number'], old_va)
+            self.assertTrue(all(it['status'] == 'Aktif' for it in items_after))
+
+            # Expire again to test Option 2: Ulang ke Pengisian KRS
+            expire_invoice(inv_after['id'])
+
+        # 5. Ulang ke Pengisian KRS resets Expired app -> unlocks KRS form & allows fresh submission
+        res_reset = self.client.post('/krs/ulang-expired', follow_redirects=True)
+        self.assertIn(b'telah direset', res_reset.data)
+        self.assertIn(b'Ajukan KRS ke DPA', res_reset.data)
+
+        res_resubmit = self.client.post(
+            '/krs/submit',
+            data={
+                'course_ids': [str(courses['FST6091101']['id'])],
+                'preferred_bank': 'BSI',
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_resubmit.status_code, 200)
+        with self.app.app_context():
+            app_new, _, inv_new = get_student_application(stu['id'])
+            self.assertEqual(app_new['status'], 'Diajukan')
+            self.assertIsNone(inv_new)
+        self._logout()
 
 
 if __name__ == '__main__':

@@ -295,9 +295,20 @@ def _seed_student_grades(conn) -> None:
         ),
     ]
 
+    usernames = [p[0] for p in student_profiles]
+    placeholders = ', '.join('?' for _ in usernames)
+    user_id_by_username = {
+        row['username']: row['id']
+        for row in conn.execute(
+            f"SELECT id, username FROM users WHERE username IN ({placeholders})",
+            tuple(usernames),
+        ).fetchall()
+    }
+
+    grade_rows: list[tuple] = []
     for username, seed_val, pinned, above_pool, below_pool, above_prob in student_profiles:
-        user = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
-        if not user:
+        uid = user_id_by_username.get(username)
+        if not uid:
             continue
         rng = random.Random(seed_val)
         for course_code, sem_taken in ti_sem1_to_5:
@@ -307,54 +318,21 @@ def _seed_student_grades(conn) -> None:
                 pool = above_pool if rng.random() < above_prob else below_pool
                 letter = rng.choice(pool)
             numeric_score = _score_for_letter(rng, letter)
-            conn.execute(
-                '''
-                INSERT INTO student_grades (student_id, course_code, grade, numeric_score, semester_taken)
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT (student_id, course_code)
-                DO UPDATE SET numeric_score = COALESCE(student_grades.numeric_score, excluded.numeric_score)
-                ''',
-                (user['id'], course_code, letter, numeric_score, sem_taken),
-            )
+            grade_rows.append((uid, course_code, letter, numeric_score, sem_taken))
+
+    if grade_rows:
+        conn.executemany(
+            '''
+            INSERT INTO student_grades (student_id, course_code, grade, numeric_score, semester_taken)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (student_id, course_code)
+            DO UPDATE SET numeric_score = COALESCE(student_grades.numeric_score, excluded.numeric_score)
+            ''',
+            grade_rows,
+        )
 
 
 def _seed_announcements_and_proposals(conn) -> None:
-    prodi_user = conn.execute("SELECT id FROM users WHERE username = 'prodi'").fetchone()
-    creator_id = prodi_user['id'] if prodi_user else None
-
-    if conn.execute("SELECT COUNT(*) AS cnt FROM announcements").fetchone()['cnt'] == 0:
-        conn.execute(
-            '''
-            INSERT INTO announcements (title, content, category, is_active, created_by)
-            VALUES (?, ?, ?, 1, ?)
-            ''',
-            (
-                'Jadwal Penyelenggaraan Semester Antara 2026/2027 (SK Rektor 686/2025)',
-                (
-                    '1) Usulan Mata Kuliah Baru & Lintas Prodi: 20 s.d. 30 Juni 2026. '
-                    '2) Pengisian KRS & Verifikasi DPA: 1 s.d. 25 Juli 2026 (Maksimal 9 SKS, Minimal Semester 4). '
-                    '3) Penutupan Pendaftaran, Evaluasi Kuota (Min. 10 Mahasiswa/Kelas), & Pembayaran VA: 26 Juli s.d. 5 Agustus 2026.'
-                ),
-                'Jadwal Resmi',
-                creator_id,
-            ),
-        )
-        conn.execute(
-            '''
-            INSERT INTO announcements (title, content, category, is_active, created_by)
-            VALUES (?, ?, ?, 1, ?)
-            ''',
-            (
-                'Ketentuan Kelas Luring & Dispensasi Kuota < 10 Peserta',
-                (
-                    'Perkuliahan dilaksanakan secara tatap muka luring (16 pertemuan termasuk UTS & UAS). '
-                    'Tagihan Virtual Account baru diterbitkan setelah KRS disetujui DPA dan kelas dinyatakan Dibuka oleh Program Studi.'
-                ),
-                'Aturan Akademik',
-                creator_id,
-            ),
-        )
-
     if conn.execute("SELECT COUNT(*) AS cnt FROM course_equivalences").fetchone()['cnt'] == 0:
         equivalences = [
             ('EKV-TI-SI-01', 'FST6091103', 'Sistem Basis Data', '60', 'SIS6091103', 'Basis Data Enterprise (Lintas Prodi)', '55', 3, 'Valid'),
@@ -612,40 +590,35 @@ def _ensure_rbac_demo_accounts(conn) -> None:
             (generate_password_hash('keuangan123'), legacy_admin_tu['id']),
         )
 
+    existing_by_username = {
+        row['username']: row
+        for row in conn.execute(
+            "SELECT id, username, password, email, role, prodi_code, status_sanksi FROM users"
+        ).fetchall()
+    }
+    new_user_rows: list[tuple] = []
+
     for (
         username, raw_pw, name, nim_nip, role, prodi, prodi_code,
         ipk, sem, status_sanksi, avatar, email, is_active,
     ) in SEED_USERS:
-        existing = conn.execute(
-            "SELECT id, password, email, role, prodi_code, status_sanksi FROM users WHERE username = ?",
-            (username,),
-        ).fetchone()
+        existing = existing_by_username.get(username)
         if not existing:
-            conn.execute(
-                '''
-                INSERT INTO users (
-                    username, password, name, nim_nip, role, prodi, prodi_code,
-                    ipk, semester, status_sanksi, dpa_id, avatar, email, is_active
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
-                ON CONFLICT (username) DO NOTHING
-                ''',
-                (
-                    username,
-                    generate_password_hash(raw_pw),
-                    name,
-                    nim_nip,
-                    role,
-                    prodi,
-                    prodi_code,
-                    ipk,
-                    sem,
-                    status_sanksi,
-                    avatar,
-                    email,
-                    is_active,
-                ),
-            )
+            new_user_rows.append((
+                username,
+                generate_password_hash(raw_pw),
+                name,
+                nim_nip,
+                role,
+                prodi,
+                prodi_code,
+                ipk,
+                sem,
+                status_sanksi,
+                avatar,
+                email,
+                is_active,
+            ))
         else:
             updates = []
             params = []
@@ -667,6 +640,19 @@ def _ensure_rbac_demo_accounts(conn) -> None:
                     f"UPDATE users SET {', '.join(updates)} WHERE id = ?",
                     tuple(params),
                 )
+
+    if new_user_rows:
+        conn.executemany(
+            '''
+            INSERT INTO users (
+                username, password, name, nim_nip, role, prodi, prodi_code,
+                ipk, semester, status_sanksi, dpa_id, avatar, email, is_active
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
+            ON CONFLICT (username) DO NOTHING
+            ''',
+            new_user_rows,
+        )
 
     # Normalize deprecated role identifiers on older records
     conn.execute("UPDATE users SET role = 'prodi' WHERE role IN ('kaprodi', 'admin_prodi')")
@@ -692,11 +678,10 @@ def _ensure_rbac_demo_accounts(conn) -> None:
 
 
 def seed_initial_data(conn) -> None:
-    for key, value in DEFAULT_CONFIGS:
-        conn.execute(
-            "INSERT INTO system_config (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING",
-            (key, value),
-        )
+    conn.executemany(
+        "INSERT INTO system_config (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING",
+        DEFAULT_CONFIGS,
+    )
 
     conn.executemany(
         '''

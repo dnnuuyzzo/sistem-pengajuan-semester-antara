@@ -66,6 +66,22 @@
                     <div class="alert alert-danger">
                         <i class="fa fa-hourglass-end"></i> <strong>Status Pengajuan: GUGUR / EXPIRED</strong><br>
                         Tagihan Virtual Account tidak dilunasi hingga melewati batas waktu pembayaran, sehingga hak kepesertaan kelas dinyatakan gugur.
+                        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+                            {% if invoice and payment_status == 'Buka' %}
+                            <form action="/tagihan/buat-va-ulang/{{ invoice.id }}" method="POST" style="display:inline-block; margin:0;" onsubmit="return confirm('Terbitkan ulang nomor Virtual Account baru untuk mata kuliah KRS Anda sebelumnya?')">
+                                <button type="submit" class="btn btn-xs btn-primary" style="font-weight:700;">
+                                    <i class="fa fa-refresh"></i> Buat VA Ulang
+                                </button>
+                            </form>
+                            {% endif %}
+                            {% if reg_status == 'Buka' %}
+                            <form action="/krs/ulang-expired" method="POST" style="display:inline-block; margin:0;" onsubmit="return confirm('Reset pengajuan KRS yang Expired dan ulangi pengisian KRS dari awal (perlu verifikasi DPA ulang)?')">
+                                <button type="submit" class="btn btn-xs btn-default" style="font-weight:700;">
+                                    <i class="fa fa-edit"></i> Ulang ke Pengisian KRS
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
                     </div>
                 {% elif app.status == 'Dibatalkan' %}
                     <div class="alert alert-warning">

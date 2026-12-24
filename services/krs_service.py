@@ -96,7 +96,7 @@ def submit_student_krs(
             (student_id, active_semester),
         ).fetchone()
 
-        if existing_app and existing_app['status'] in ('Lunas', 'Expired'):
+        if existing_app and existing_app['status'] == 'Lunas':
             conn.execute("ROLLBACK")
             in_tx = False
             return False, (
@@ -232,7 +232,7 @@ def submit_student_krs(
             app_id = existing_app['id']
             conn.execute("DELETE FROM krs_items WHERE application_id = ?", (app_id,))
             conn.execute(
-                "DELETE FROM invoices WHERE application_id = ? AND status = 'Belum Lunas'",
+                "DELETE FROM invoices WHERE application_id = ? AND status IN ('Belum Lunas', 'Expired')",
                 (app_id,),
             )
             conn.execute(
@@ -324,6 +324,48 @@ def cancel_student_krs(student_id: int) -> tuple[bool, str]:
         )
         conn.commit()
         return True, "Pengajuan KRS Anda berhasil dibatalkan dan kuota kelas telah dilepas."
+    finally:
+        conn.close()
+
+
+def reset_expired_krs_for_reenrollment(student_id: int) -> tuple[bool, str]:
+    """Reset pengajuan KRS berstatus Expired agar mahasiswa dapat menyusun ulang KRS dari awal."""
+    if get_config('registration_status', 'Buka') != 'Buka':
+        return False, "Periode pendaftaran KRS sedang ditutup sehingga tidak dapat mengulang pengisian KRS."
+
+    active_semester = get_config('active_semester', 'Semester Antara 2026/2027')
+    conn = get_db()
+    try:
+        app_row = conn.execute(
+            '''
+            SELECT id, status FROM krs_applications
+            WHERE student_id = ? AND semester_period = ?
+            ''',
+            (student_id, active_semester),
+        ).fetchone()
+        if not app_row or app_row['status'] != 'Expired':
+            return False, "Pengajuan KRS Anda tidak berstatus Expired."
+
+        conn.execute(
+            "DELETE FROM invoices WHERE application_id = ? AND status = 'Expired'",
+            (app_row['id'],),
+        )
+        conn.execute("DELETE FROM krs_items WHERE application_id = ?", (app_row['id'],))
+        conn.execute(
+            '''
+            UPDATE krs_applications
+            SET total_sks = 0,
+                status = 'Dibatalkan',
+                status_final = 'Dibatalkan',
+                dpa_notes = 'Mahasiswa memilih menyusun ulang KRS setelah tagihan VA Expired.',
+                dpa_verified_by = NULL,
+                verified_at = NULL
+            WHERE id = ?
+            ''',
+            (app_row['id'],),
+        )
+        conn.commit()
+        return True, "Pengajuan KRS sebelumnya telah direset. Silakan pilih mata kuliah kembali dan ajukan ke DPA."
     finally:
         conn.close()
 

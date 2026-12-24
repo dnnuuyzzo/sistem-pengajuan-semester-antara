@@ -95,65 +95,6 @@ def update_program(
         conn.close()
 
 
-def get_announcements(active_only: bool = False):
-    conn = get_db()
-    try:
-        where_clause = "WHERE a.is_active = 1" if active_only else ""
-        return conn.execute(
-            f'''
-            SELECT a.*, u.name AS author_name
-            FROM announcements a
-            LEFT JOIN users u ON a.created_by = u.id
-            {where_clause}
-            ORDER BY a.is_active DESC, a.id DESC
-            '''
-        ).fetchall()
-    finally:
-        conn.close()
-
-
-def create_announcement(title: str, content: str, category: str, created_by: int | None) -> tuple[bool, str]:
-    clean_title = (title or '').strip()
-    clean_content = (content or '').strip()
-    if not clean_title or not clean_content:
-        return False, "Judul dan isi pengumuman wajib diisi."
-
-    conn = get_db()
-    try:
-        conn.execute(
-            '''
-            INSERT INTO announcements (title, content, category, is_active, created_by)
-            VALUES (?, ?, ?, 1, ?)
-            ''',
-            (clean_title, clean_content, (category or '').strip() or 'Jadwal Resmi', created_by),
-        )
-        conn.commit()
-        return True, f"Pengumuman '{clean_title}' berhasil dipublikasikan."
-    finally:
-        conn.close()
-
-
-def toggle_announcement(ann_id: int) -> None:
-    conn = get_db()
-    try:
-        row = conn.execute("SELECT is_active FROM announcements WHERE id = ?", (ann_id,)).fetchone()
-        if row:
-            next_val = 0 if row['is_active'] == 1 else 1
-            conn.execute("UPDATE announcements SET is_active = ? WHERE id = ?", (next_val, ann_id))
-            conn.commit()
-    finally:
-        conn.close()
-
-
-def delete_announcement(ann_id: int) -> None:
-    conn = get_db()
-    try:
-        conn.execute("DELETE FROM announcements WHERE id = ?", (ann_id,))
-        conn.commit()
-    finally:
-        conn.close()
-
-
 def get_equivalences():
     conn = get_db()
     try:
@@ -402,80 +343,117 @@ def review_course_proposal(
             (lecturer_id, note, proposal_id),
         )
 
-        published_msg = ""
-        if publish_to_catalog:
-            existing_course = conn.execute(
-                "SELECT id FROM courses WHERE code = ?",
-                (prop['course_code'],),
+        del publish_to_catalog  # Setiap usulan yang disetujui otomatis diterbitkan ke katalog
+        clean_code = (prop['course_code'] or '').strip().upper()
+        clean_prodi_code = (prop['target_prodi_code'] or '60').strip()
+        sem_target = prop['semester_target'] or 1
+
+        existing_course = conn.execute(
+            "SELECT id FROM courses WHERE UPPER(TRIM(code)) = ?",
+            (clean_code,),
+        ).fetchone()
+        if not existing_course:
+            conn.execute(
+                '''
+                INSERT INTO courses (
+                    code, name, sks, schedule_day, schedule_time, room, quota, min_quota,
+                    lecturer_id, lecturer_name, prodi_code, prodi_name,
+                    status, lecturer_agreed, semester, class_name, wp_type
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, 10, ?, ?, ?, ?, 'Ditawarkan', ?, ?, ?, ?)
+                ''',
+                (
+                    clean_code,
+                    prop['course_name'],
+                    prop['sks'],
+                    schedule_day or 'Senin',
+                    schedule_time or '08.00 - 10.30 WIB',
+                    room or 'Ruang Kelas 3.01 FST',
+                    quota,
+                    lecturer_id,
+                    lecturer_name,
+                    clean_prodi_code,
+                    prodi_name,
+                    1 if lecturer_id else 0,
+                    sem_target,
+                    f"{sem_target}SA",
+                    'P',
+                ),
+            )
+            published_msg = " dan otomatis diterbitkan ke Katalog Resmi"
+        else:
+            conn.execute(
+                '''
+                UPDATE courses
+                SET name = ?,
+                    sks = ?,
+                    schedule_day = ?,
+                    schedule_time = ?,
+                    room = ?,
+                    quota = ?,
+                    lecturer_id = ?,
+                    lecturer_name = ?,
+                    prodi_code = ?,
+                    prodi_name = ?,
+                    status = 'Ditawarkan',
+                    lecturer_agreed = ?,
+                    semester = ?
+                WHERE id = ?
+                ''',
+                (
+                    prop['course_name'],
+                    prop['sks'],
+                    schedule_day or 'Senin',
+                    schedule_time or '08.00 - 10.30 WIB',
+                    room or 'Ruang Kelas 3.01 FST',
+                    quota,
+                    lecturer_id,
+                    lecturer_name,
+                    clean_prodi_code,
+                    prodi_name,
+                    1 if lecturer_id else 0,
+                    sem_target,
+                    existing_course['id'],
+                ),
+            )
+            published_msg = " dan diperbarui di Katalog Resmi"
+
+        if prop['is_cross_prodi'] == 1 and prop['origin_course_code']:
+            student_row = conn.execute(
+                "SELECT prodi_code FROM users WHERE id = ?",
+                (prop['student_id'],),
             ).fetchone()
-            if not existing_course:
+            origin_prodi = (student_row['prodi_code'] if student_row else None) or '60'
+            eq_exists = conn.execute(
+                '''
+                SELECT 1 FROM course_equivalences
+                WHERE kode_mk_asal = ? AND kode_mk_tujuan = ?
+                ''',
+                (prop['origin_course_code'], clean_code),
+            ).fetchone()
+            if not eq_exists:
+                seq = _next_code_seq(conn, 'course_equivalences')
                 conn.execute(
                     '''
-                    INSERT INTO courses (
-                        code, name, sks, schedule_day, schedule_time, room, quota, min_quota,
-                        lecturer_id, lecturer_name, prodi_code, prodi_name,
-                        status, lecturer_agreed, semester, class_name, wp_type
+                    INSERT INTO course_equivalences (
+                        equivalence_code, kode_mk_asal, nama_mk_asal, prodi_asal_code,
+                        kode_mk_tujuan, nama_mk_tujuan, prodi_tujuan_code, sks, status_ekuivalen
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 10, ?, ?, ?, ?, 'Ditawarkan', ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Valid')
                     ''',
                     (
-                        prop['course_code'],
+                        f"EKV-{origin_prodi}-{clean_prodi_code}-{seq:02d}",
+                        prop['origin_course_code'],
+                        prop['origin_course_name'] or prop['course_name'],
+                        origin_prodi,
+                        clean_code,
                         prop['course_name'],
+                        clean_prodi_code,
                         prop['sks'],
-                        schedule_day or 'Senin',
-                        schedule_time or '08.00 - 10.30 WIB',
-                        room or 'Ruang Kelas 3.01 FST',
-                        quota,
-                        lecturer_id,
-                        lecturer_name,
-                        prop['target_prodi_code'],
-                        prodi_name,
-                        1 if lecturer_id else 0,
-                        prop['semester_target'] or 1,
-                        f"{prop['semester_target'] or 1}SA",
-                        'P',
                     ),
                 )
-                published_msg = " dan diterbitkan ke Katalog Resmi"
-            else:
-                published_msg = " (mata kuliah sudah ada di Katalog Resmi)"
-
-            if prop['is_cross_prodi'] == 1 and prop['origin_course_code']:
-                student_row = conn.execute(
-                    "SELECT prodi_code FROM users WHERE id = ?",
-                    (prop['student_id'],),
-                ).fetchone()
-                origin_prodi = (student_row['prodi_code'] if student_row else None) or '60'
-                eq_exists = conn.execute(
-                    '''
-                    SELECT 1 FROM course_equivalences
-                    WHERE kode_mk_asal = ? AND kode_mk_tujuan = ?
-                    ''',
-                    (prop['origin_course_code'], prop['course_code']),
-                ).fetchone()
-                if not eq_exists:
-                    seq = _next_code_seq(conn, 'course_equivalences')
-                    conn.execute(
-                        '''
-                        INSERT INTO course_equivalences (
-                            equivalence_code, kode_mk_asal, nama_mk_asal, prodi_asal_code,
-                            kode_mk_tujuan, nama_mk_tujuan, prodi_tujuan_code, sks, status_ekuivalen
-                        )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Valid')
-                        ''',
-                        (
-                            f"EKV-{origin_prodi}-{prop['target_prodi_code']}-{seq:02d}",
-                            prop['origin_course_code'],
-                            prop['origin_course_name'] or prop['course_name'],
-                            origin_prodi,
-                            prop['course_code'],
-                            prop['course_name'],
-                            prop['target_prodi_code'],
-                            prop['sks'],
-                        ),
-                    )
 
         conn.commit()
-        return True, f"Usulan {prop['proposal_code']} ({prop['course_code']}) disetujui{published_msg}."
+        return True, f"Usulan {prop['proposal_code']} ({clean_code}) disetujui{published_msg}."
     finally:
         conn.close()

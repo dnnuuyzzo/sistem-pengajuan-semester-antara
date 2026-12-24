@@ -108,7 +108,6 @@
                         {% endif %}
 
                         {% if current_role in ['prodi', 'superadmin'] %}
-                            <li><a href="/prodi/pengumuman" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-bullhorn text-muted" style="width:20px;"></i> Pengumuman</a></li>
                             <li><a href="/prodi/periode" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-clock-o text-muted" style="width:20px;"></i> Pengaturan Periode</a></li>
                             <li><a href="/prodi/usulan" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-inbox text-muted" style="width:20px;"></i> Usulan Mata Kuliah</a></li>
                             <li><a href="/prodi/katalog" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-list-alt text-muted" style="width:20px;"></i> Katalog Mata Kuliah</a></li>
@@ -190,10 +189,9 @@
 
                 <!-- PROGRAM STUDI / ADMIN PRODI -->
                 {% if current_role in ['prodi', 'superadmin'] %}
-                <li class="{% if active_tab in ['prodi_pengumuman', 'prodi_periode', 'prodi_usulan', 'prodi_katalog', 'prodi_jadwal', 'prodi_monitoring', 'prodi_rekap'] %}active{% endif %}">
+                <li class="{% if active_tab in ['prodi_periode', 'prodi_usulan', 'prodi_katalog', 'prodi_jadwal', 'prodi_monitoring', 'prodi_rekap'] %}active{% endif %}">
                     <a href="#"><i class="fa fa-sitemap"></i> Program Studi <i class="fa fa-angle-down"></i></a>
                     <ul class="submenu">
-                        <li><a href="/prodi/pengumuman"><i class="fa fa-bullhorn"></i> Pengumuman</a></li>
                         <li><a href="/prodi/periode"><i class="fa fa-clock-o"></i> Pengaturan Periode</a></li>
                         <li><a href="/prodi/usulan"><i class="fa fa-inbox"></i> Usulan Mata Kuliah</a></li>
                         <li><a href="/prodi/katalog"><i class="fa fa-list-alt"></i> Katalog Mata Kuliah</a></li>

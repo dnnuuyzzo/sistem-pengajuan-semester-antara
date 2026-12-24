@@ -182,7 +182,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         for protected_path in (
             '/', '/katalog', '/usulan', '/krs', '/tagihan',
             '/dpa', '/dosen',
-            '/prodi/pengumuman', '/prodi/periode', '/prodi/usulan',
+            '/prodi/periode', '/prodi/usulan',
             '/prodi/katalog', '/prodi/monitoring', '/prodi/rekap',
             '/keuangan/tarif', '/keuangan/pembayaran',
             '/master/mahasiswa', '/master/prodi', '/admin/users',
@@ -263,8 +263,11 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
 
         # 4. Program Studi / Admin Prodi
         self._login('197805122005012001', 'prodi123')
-        for allowed in ('/prodi/pengumuman', '/prodi/periode', '/prodi/usulan', '/prodi/katalog', '/prodi/jadwal_ruang', '/prodi/monitoring', '/prodi/rekap'):
+        for allowed in ('/prodi/periode', '/prodi/usulan', '/prodi/katalog', '/prodi/jadwal_ruang', '/prodi/monitoring', '/prodi/rekap'):
             self.assertEqual(self.client.get(allowed).status_code, 200, f'Prodi failed on {allowed}')
+        self.assertEqual(self.client.get('/prodi/pengumuman').status_code, 404)
+        prodi_home = self.client.get('/').data.decode('utf-8')
+        self.assertNotIn('/prodi/pengumuman', prodi_home)
         for forbidden in ('/krs', '/dpa', '/dosen', '/keuangan/tarif', '/keuangan/pembayaran', '/master/mahasiswa', '/admin/users'):
             res = self.client.get(forbidden, follow_redirects=True)
             self.assertIn(b'Akses ditolak', res.data, f'Prodi should be blocked from {forbidden}')
@@ -288,12 +291,13 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._login('SUPERADMIN-01', 'superadmin123')
         for allowed in (
             '/', '/katalog', '/usulan', '/krs', '/dpa', '/dosen',
-            '/prodi/pengumuman', '/prodi/periode', '/prodi/usulan', '/prodi/katalog',
+            '/prodi/periode', '/prodi/usulan', '/prodi/katalog',
             '/prodi/monitoring', '/prodi/rekap',
             '/keuangan/tarif', '/keuangan/pembayaran',
             '/master/mahasiswa', '/master/dosen', '/master/prodi', '/admin/users',
         ):
             self.assertEqual(self.client.get(allowed).status_code, 200, f'Superadmin failed on {allowed}')
+        self.assertEqual(self.client.get('/prodi/pengumuman').status_code, 404)
         self._logout()
 
     def test_seeded_catalog_programs_and_10_quota_ready_classes(self):

@@ -2,15 +2,12 @@ import csv
 import io
 from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
 
-from routes.decorators import get_logged_in_user, roles_required
+from routes.decorators import roles_required
 from services import (
     add_course,
     add_equivalence,
-    create_announcement,
-    delete_announcement,
     delete_course,
     get_all_proposals,
-    get_announcements,
     get_courses_list,
     get_equivalences,
     get_lecturers,
@@ -26,7 +23,6 @@ from services import (
     set_config,
     set_manual_feature_status,
     set_manual_registration_status,
-    toggle_announcement,
     update_course_details,
     update_course_schedule,
     update_course_status,
@@ -40,49 +36,6 @@ def _safe_int(value, default: int | None = None) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return default
-
-
-# --- FR-13: PENGUMUMAN & JADWAL RESMI ---
-
-@prodi_bp.route('/pengumuman')
-@roles_required('prodi')
-def pengumuman():
-    announcements = get_announcements(active_only=False)
-    return render_template(
-        'prodi_pengumuman.html',
-        announcements=announcements,
-        active_tab='prodi_pengumuman',
-    )
-
-
-@prodi_bp.route('/pengumuman/add', methods=['POST'])
-@roles_required('prodi')
-def pengumuman_add():
-    user = get_logged_in_user()
-    success, message = create_announcement(
-        title=request.form.get('title', ''),
-        content=request.form.get('content', ''),
-        category=request.form.get('category', 'Jadwal Resmi'),
-        created_by=user['id'] if user else None,
-    )
-    flash(message, 'success' if success else 'danger')
-    return redirect(url_for('prodi.pengumuman'))
-
-
-@prodi_bp.route('/pengumuman/toggle/<int:ann_id>', methods=['POST'])
-@roles_required('prodi')
-def pengumuman_toggle(ann_id: int):
-    toggle_announcement(ann_id)
-    flash("Status tampilan pengumuman berhasil diperbarui.", "info")
-    return redirect(url_for('prodi.pengumuman'))
-
-
-@prodi_bp.route('/pengumuman/delete/<int:ann_id>', methods=['POST'])
-@roles_required('prodi')
-def pengumuman_delete(ann_id: int):
-    delete_announcement(ann_id)
-    flash("Pengumuman telah dihapus.", "warning")
-    return redirect(url_for('prodi.pengumuman'))
 
 
 # --- FR-14: PERIODE PENDAFTARAN & KEAKTIFAN SA ---

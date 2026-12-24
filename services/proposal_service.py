@@ -95,65 +95,6 @@ def update_program(
         conn.close()
 
 
-def get_announcements(active_only: bool = False):
-    conn = get_db()
-    try:
-        where_clause = "WHERE a.is_active = 1" if active_only else ""
-        return conn.execute(
-            f'''
-            SELECT a.*, u.name AS author_name
-            FROM announcements a
-            LEFT JOIN users u ON a.created_by = u.id
-            {where_clause}
-            ORDER BY a.is_active DESC, a.id DESC
-            '''
-        ).fetchall()
-    finally:
-        conn.close()
-
-
-def create_announcement(title: str, content: str, category: str, created_by: int | None) -> tuple[bool, str]:
-    clean_title = (title or '').strip()
-    clean_content = (content or '').strip()
-    if not clean_title or not clean_content:
-        return False, "Judul dan isi pengumuman wajib diisi."
-
-    conn = get_db()
-    try:
-        conn.execute(
-            '''
-            INSERT INTO announcements (title, content, category, is_active, created_by)
-            VALUES (?, ?, ?, 1, ?)
-            ''',
-            (clean_title, clean_content, (category or '').strip() or 'Jadwal Resmi', created_by),
-        )
-        conn.commit()
-        return True, f"Pengumuman '{clean_title}' berhasil dipublikasikan."
-    finally:
-        conn.close()
-
-
-def toggle_announcement(ann_id: int) -> None:
-    conn = get_db()
-    try:
-        row = conn.execute("SELECT is_active FROM announcements WHERE id = ?", (ann_id,)).fetchone()
-        if row:
-            next_val = 0 if row['is_active'] == 1 else 1
-            conn.execute("UPDATE announcements SET is_active = ? WHERE id = ?", (next_val, ann_id))
-            conn.commit()
-    finally:
-        conn.close()
-
-
-def delete_announcement(ann_id: int) -> None:
-    conn = get_db()
-    try:
-        conn.execute("DELETE FROM announcements WHERE id = ?", (ann_id,))
-        conn.commit()
-    finally:
-        conn.close()
-
-
 def get_equivalences():
     conn = get_db()
     try:

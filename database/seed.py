@@ -333,42 +333,6 @@ def _seed_student_grades(conn) -> None:
 
 
 def _seed_announcements_and_proposals(conn) -> None:
-    prodi_user = conn.execute("SELECT id FROM users WHERE username = 'prodi'").fetchone()
-    creator_id = prodi_user['id'] if prodi_user else None
-
-    if conn.execute("SELECT COUNT(*) AS cnt FROM announcements").fetchone()['cnt'] == 0:
-        conn.execute(
-            '''
-            INSERT INTO announcements (title, content, category, is_active, created_by)
-            VALUES (?, ?, ?, 1, ?)
-            ''',
-            (
-                'Jadwal Penyelenggaraan Semester Antara 2026/2027 (SK Rektor 686/2025)',
-                (
-                    '1) Usulan Mata Kuliah Baru & Lintas Prodi: 20 s.d. 30 Juni 2026. '
-                    '2) Pengisian KRS & Verifikasi DPA: 1 s.d. 25 Juli 2026 (Maksimal 9 SKS, Minimal Semester 4). '
-                    '3) Penutupan Pendaftaran, Evaluasi Kuota (Min. 10 Mahasiswa/Kelas), & Pembayaran VA: 26 Juli s.d. 5 Agustus 2026.'
-                ),
-                'Jadwal Resmi',
-                creator_id,
-            ),
-        )
-        conn.execute(
-            '''
-            INSERT INTO announcements (title, content, category, is_active, created_by)
-            VALUES (?, ?, ?, 1, ?)
-            ''',
-            (
-                'Ketentuan Kelas Luring & Dispensasi Kuota < 10 Peserta',
-                (
-                    'Perkuliahan dilaksanakan secara tatap muka luring (16 pertemuan termasuk UTS & UAS). '
-                    'Tagihan Virtual Account baru diterbitkan setelah KRS disetujui DPA dan kelas dinyatakan Dibuka oleh Program Studi.'
-                ),
-                'Aturan Akademik',
-                creator_id,
-            ),
-        )
-
     if conn.execute("SELECT COUNT(*) AS cnt FROM course_equivalences").fetchone()['cnt'] == 0:
         equivalences = [
             ('EKV-TI-SI-01', 'FST6091103', 'Sistem Basis Data', '60', 'SIS6091103', 'Basis Data Enterprise (Lintas Prodi)', '55', 3, 'Valid'),

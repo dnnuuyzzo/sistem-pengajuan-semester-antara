@@ -38,17 +38,13 @@ from services.user_service import (
 )
 from services.proposal_service import (
     add_equivalence,
-    create_announcement,
     create_program,
-    delete_announcement,
     get_all_proposals,
-    get_announcements,
     get_equivalences,
     get_programs,
     get_student_proposals,
     review_course_proposal,
     submit_course_proposal,
-    toggle_announcement,
     update_program,
 )
 from services.course_service import (
@@ -130,10 +126,6 @@ __all__ = [
     'get_programs',
     'create_program',
     'update_program',
-    'get_announcements',
-    'create_announcement',
-    'toggle_announcement',
-    'delete_announcement',
     'get_equivalences',
     'add_equivalence',
     'get_student_proposals',

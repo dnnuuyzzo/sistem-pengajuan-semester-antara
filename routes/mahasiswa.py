@@ -5,7 +5,6 @@ from services import (
     GRADE_SCALE,
     PARTNER_BANKS,
     cancel_student_krs,
-    get_announcements,
     get_config,
     get_courses_grouped_by_semester,
     get_courses_list,
@@ -52,13 +51,11 @@ def katalog():
     courses = get_courses_list(prodi_code=selected_prodi)
     grouped_courses = get_courses_grouped_by_semester(prodi_code=selected_prodi)
     programs = get_programs(active_only=True)
-    announcements = get_announcements(active_only=True)
     return render_template(
         'mahasiswa_katalog.html',
         courses=courses,
         grouped_courses=grouped_courses,
         programs=programs,
-        announcements=announcements,
         selected_prodi=selected_prodi,
         active_tab='katalog',
     )

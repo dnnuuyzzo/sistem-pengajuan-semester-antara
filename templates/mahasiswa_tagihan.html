@@ -119,7 +119,13 @@
                                             Melewati batas waktu pembayaran sehingga hak kepesertaan kelas Anda dinyatakan gugur.
                                         </div>
                                     {% else %}
-                                        {% if current_role in ['keuangan', 'superadmin'] %}
+                                        {% if current_role == 'mahasiswa' and payment_open %}
+                                        <form action="/tagihan/bayar/{{ invoice.id }}" method="POST" onsubmit="return confirm('Konfirmasi pembayaran Virtual Account {{ invoice.va_number }} sebesar Rp{{ "{:,}".format(invoice.amount).replace(',', '.') }}?')">
+                                            <button type="submit" class="btn btn-success btn-block" style="font-weight:700;">
+                                                <i class="fa fa-credit-card"></i> Bayar Sekarang (Simulasi VA)
+                                            </button>
+                                        </form>
+                                        {% elif current_role in ['keuangan', 'superadmin'] %}
                                         <form action="/keuangan/rekonsiliasi/{{ invoice.id }}" method="POST">
                                             <input type="hidden" name="ref_no" value="ATM-PAY-SIM-{{ invoice.id }}">
                                             <input type="hidden" name="notes" value="Verifikasi Pembayaran VA oleh Bagian Keuangan">

@@ -300,6 +300,107 @@ def pay_student_invoice(invoice_id: int, student_id: int) -> tuple[bool, str]:
         conn.close()
 
 
+def reissue_expired_invoice(invoice_id: int, student_id: int) -> tuple[bool, str]:
+    """Terbitkan ulang nomor VA baru bagi tagihan Expired jika Masa Bayar VA buka serta kelas & kuota masih tersedia."""
+    conn = get_db()
+    try:
+        cfg = _get_config_map(conn)
+        if cfg.get('payment_status', 'Buka') != 'Buka':
+            return False, "Masa Pembayaran VA sedang ditutup sehingga VA belum dapat diterbitkan ulang."
+
+        inv = conn.execute(
+            "SELECT * FROM invoices WHERE id = ? AND student_id = ?",
+            (invoice_id, student_id),
+        ).fetchone()
+        if not inv:
+            return False, "Tagihan Virtual Account tidak ditemukan atau bukan milik akun Anda."
+        if inv['status'] != 'Expired':
+            return False, "Pembuatan VA ulang hanya berlaku untuk tagihan yang berstatus Expired."
+
+        items = conn.execute(
+            '''
+            SELECT ki.id, ki.course_id, c.code, c.name, c.sks, c.quota, c.status AS class_status
+            FROM krs_items ki
+            JOIN courses c ON ki.course_id = c.id
+            WHERE ki.application_id = ?
+            ''',
+            (inv['application_id'],),
+        ).fetchall()
+        if not items:
+            return False, "Tidak ada mata kuliah pada pengajuan KRS sebelumnya. Silakan ulang pengisian KRS."
+
+        for item in items:
+            if item['class_status'] not in OPEN_CLASS_STATUSES:
+                return False, (
+                    f"Tidak dapat membuat VA ulang: Kelas '{item['code']} - {item['name']}' "
+                    f"berstatus '{item['class_status']}'. Silakan pilih 'Ulang ke Pengisian KRS'."
+                )
+            enrolled = conn.execute(
+                '''
+                SELECT COUNT(*) AS cnt
+                FROM krs_items ki
+                JOIN krs_applications ka ON ki.application_id = ka.id
+                WHERE ki.course_id = ?
+                  AND ki.status = 'Aktif'
+                  AND ka.status NOT IN ('Dibatalkan', 'Expired')
+                  AND ka.id != ?
+                ''',
+                (item['course_id'], inv['application_id']),
+            ).fetchone()['cnt']
+            if enrolled >= item['quota']:
+                return False, (
+                    f"Tidak dapat membuat VA ulang: Kuota kelas '{item['code']} - {item['name']}' "
+                    f"sudah penuh ({enrolled}/{item['quota']}). Silakan pilih 'Ulang ke Pengisian KRS'."
+                )
+
+        total_sks = sum(item['sks'] for item in items)
+        sks_rate = _get_student_rate_in_tx(conn, student_id, cfg)
+        amount = total_sks * sks_rate
+
+        student = conn.execute("SELECT nim_nip FROM users WHERE id = ?", (student_id,)).fetchone()
+        nim = student['nim_nip'] if student else '000000'
+        new_va = _generate_unique_va(conn, nim)
+        payment_end = cfg.get('payment_end', '2026-08-05') or '2026-08-05'
+        expires_at = f"{payment_end} 23:59:59"
+
+        conn.execute(
+            "UPDATE krs_items SET status = 'Aktif' WHERE application_id = ?",
+            (inv['application_id'],),
+        )
+        conn.execute(
+            '''
+            UPDATE krs_applications
+            SET total_sks = ?,
+                status = 'Disetujui DPA',
+                status_final = 'Menunggu Pembayaran'
+            WHERE id = ?
+            ''',
+            (total_sks, inv['application_id']),
+        )
+        conn.execute(
+            '''
+            UPDATE invoices
+            SET va_number = ?,
+                amount = ?,
+                status = 'Belum Lunas',
+                created_at = CURRENT_TIMESTAMP,
+                expires_at = ?,
+                paid_at = NULL,
+                payment_channel = NULL,
+                reconciliation_notes = 'VA diterbitkan ulang setelah Expired'
+            WHERE id = ?
+            ''',
+            (new_va, amount, expires_at, invoice_id),
+        )
+        conn.commit()
+        return (
+            True,
+            f"Virtual Account baru ({new_va} — {inv['bank_name']}) berhasil diterbitkan ulang. Silakan lanjutkan pembayaran.",
+        )
+    finally:
+        conn.close()
+
+
 def _expire_invoice_in_tx(conn, inv_row, reason: str) -> None:
     conn.execute(
         '''

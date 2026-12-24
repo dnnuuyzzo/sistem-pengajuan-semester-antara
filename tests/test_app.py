@@ -1373,39 +1373,17 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
     def test_custom_rumpun_tariff_on_tagihan_and_proposal_code_sequence_after_delete(self):
-        # 1. Custom rumpun tariff added by Keuangan must be reflected on student's /tagihan page
+        # 1. Tambah Rumpun option & /keuangan/tarif/add are removed from Bagian Keuangan
         self._login('keuangan', 'keuangan123')
+        tarif_html = self.client.get('/keuangan/tarif').data.decode('utf-8')
+        self.assertNotIn('Tambah Rumpun', tarif_html)
+        self.assertNotIn('/keuangan/tarif/add', tarif_html)
         res_add_tarif = self.client.post(
             '/keuangan/tarif/add',
             data={'rumpun_name': 'Magister Terapan', 'rumpun_rate': '450000'},
-            follow_redirects=True,
         )
-        self.assertEqual(res_add_tarif.status_code, 200)
+        self.assertEqual(res_add_tarif.status_code, 404)
         self._logout()
-
-        with self.app.app_context():
-            from services import get_student_sks_rate
-
-            create_program('88', 'Magister Informatika (S2)', 'FST')
-            conn = get_db()
-            try:
-                conn.execute("UPDATE programs SET rumpun_ilmu = 'Magister Terapan' WHERE code = '88'")
-                conn.commit()
-            finally:
-                conn.close()
-            create_user(
-                '1088000001',
-                'mhs123',
-                'MHS MAGISTER',
-                '1088000001',
-                'mahasiswa',
-                'Magister Informatika (S2)',
-                prodi_code='88',
-                ipk=3.70,
-                semester=6,
-            )
-            mag_stu = get_user_by_username('1088000001')
-            self.assertEqual(get_student_sks_rate(mag_stu['id']), 450000)
 
         # 2. Deleting a course proposal must not cause UNIQUE constraint collision on next submit
         with self.app.app_context():
@@ -1422,6 +1400,39 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
                 conn.close()
             ok3, msg3 = submit_course_proposal(stu['id'], '60', 'TST103', 'Uji 3', 3, 5, False, reason='Alasan 3')
             self.assertTrue(ok3, msg3)
+            conn = get_db()
+            try:
+                prop3 = conn.execute("SELECT id FROM course_proposals WHERE course_code = 'TST103'").fetchone()
+            finally:
+                conn.close()
+
+        # 3. Approving a proposal on /prodi/usulan (without publish_to_catalog checkbox) automatically publishes to catalog
+        self._login('prodi', 'prodi123')
+        usulan_html = self.client.get('/prodi/usulan').data.decode('utf-8')
+        self.assertNotIn('publish_to_catalog', usulan_html)
+        res_approve = self.client.post(
+            f"/prodi/usulan/review/{prop3['id']}",
+            data={
+                'decision': 'approve',
+                'schedule_day': 'Selasa',
+                'schedule_time': '13.00 - 15.30 WIB',
+                'room': 'Ruang Kelas 3.05 FST',
+                'admin_notes': 'Disetujui otomatis ke katalog',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'otomatis diterbitkan ke Katalog Resmi', res_approve.data)
+        katalog_prodi_html = self.client.get('/prodi/katalog').data.decode('utf-8')
+        self.assertIn('TST103', katalog_prodi_html)
+        self.assertIn('Uji 3', katalog_prodi_html)
+        self._logout()
+
+        # Visible in Mahasiswa catalog immediately
+        self._login('1084729301', 'mhs123')
+        katalog_mhs_html = self.client.get('/katalog?prodi=60').data.decode('utf-8')
+        self.assertIn('TST103', katalog_mhs_html)
+        self.assertIn('Uji 3', katalog_mhs_html)
+        self._logout()
 
     def test_app_env_detection_health_header_and_staging_banner(self):
         from config import resolve_app_env

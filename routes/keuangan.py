@@ -80,30 +80,6 @@ def tarif_update():
     return redirect(url_for('keuangan.tarif'))
 
 
-@keuangan_bp.route('/tarif/add', methods=['POST'])
-@roles_required('keuangan')
-def tarif_add():
-    name = (request.form.get('rumpun_name') or '').strip()
-    raw_rate = request.form.get('rumpun_rate', '0')
-    if not name:
-        flash("Nama rumpun wajib diisi.", "danger")
-        return redirect(url_for('keuangan.tarif'))
-    try:
-        rate = int(raw_rate)
-    except (TypeError, ValueError):
-        flash("Nominal tarif harus berupa angka valid.", "danger")
-        return redirect(url_for('keuangan.tarif'))
-    if rate < 0:
-        flash("Nominal tarif tidak boleh bernilai negatif.", "danger")
-        return redirect(url_for('keuangan.tarif'))
-
-    custom_tariffs = _get_custom_tariffs()
-    custom_tariffs.append({'name': name, 'rate': rate})
-    set_config('custom_rumpun_tariffs', json.dumps(custom_tariffs))
-    flash(f"Rumpun '{name}' berhasil ditambahkan.", "success")
-    return redirect(url_for('keuangan.tarif'))
-
-
 @keuangan_bp.route('/tarif/delete/<int:idx>', methods=['POST'])
 @roles_required('keuangan')
 def tarif_delete(idx: int):

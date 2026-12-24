@@ -139,7 +139,6 @@ def usulan_review(proposal_id: int):
     schedule_time = request.form.get('schedule_time', '08.00 - 10.30 WIB')
     room = request.form.get('room', 'Ruang Kelas 3.01 FST')
     quota = _safe_int(request.form.get('quota'), 30) or 30
-    publish_to_catalog = request.form.get('publish_to_catalog') == '1'
 
     success, message = review_course_proposal(
         proposal_id=proposal_id,
@@ -150,7 +149,7 @@ def usulan_review(proposal_id: int):
         schedule_time=schedule_time,
         room=room,
         quota=quota,
-        publish_to_catalog=publish_to_catalog,
+        publish_to_catalog=True,
     )
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('prodi.usulan'))
